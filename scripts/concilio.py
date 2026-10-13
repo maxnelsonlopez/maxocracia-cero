@@ -18,6 +18,7 @@ bitácora auditable y NUNCA toca el historial de git (guard activo).
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 
 # Permite importar maxocontracts cuando se corre como script directo.
@@ -41,6 +42,30 @@ def _control(workspace: str) -> Control:
     return Control(workspace)
 
 
+def _lock_estado(lock: Path) -> str:
+    """Estado real del lock: libre | OCUPADO (pid vivo) | huérfano (pid muerto).
+
+    Auditoría Mimo (13-10-2026): antes el status decía OCUPADO solo porque
+    el archivo existía — un ciclo muerto a las 6:56 parecía "en marcha" 8
+    horas después. El motor (_acquire_lock) ya consultaba el PID; ahora el
+    status también, con la misma pregunta y el mismo umbral de 6h.
+    """
+    if not lock.exists():
+        return "libre"
+    from maxocontracts.concilio.cycle import LOCK_STALE_SECONDS, _pid_alive
+
+    try:
+        data = json.loads(lock.read_text(encoding="utf-8"))
+        pid = int(data.get("pid", -1))
+    except (OSError, ValueError):
+        return "huérfano (lock ilegible — el próximo ciclo lo reemplaza)"
+    edad = max(0.0, time.time() - lock.stat().st_mtime)
+    if _pid_alive(pid) and edad < LOCK_STALE_SECONDS:
+        return f"OCUPADO (pid {pid}, {int(edad)}s de vida)"
+    motivo = "pid muerto" if not _pid_alive(pid) else "más viejo que 6h"
+    return f"huérfano ({motivo}; el próximo ciclo lo reemplaza)"
+
+
 def cmd_status(args) -> int:
     control = _control(args.workspace)
     data = control.leer()
@@ -50,7 +75,7 @@ def cmd_status(args) -> int:
     for i, texto in enumerate(insts[-3:], 1):
         print(f"  {i}. {texto[:120]}")
     lock = Path(args.workspace) / "concilio.lock"
-    print(f"lock de ejecución   : {'OCUPADO' if lock.exists() else 'libre'}")
+    print(f"lock de ejecución   : {_lock_estado(lock)}")
     from maxocontracts.oracles import engines
 
     motores = engines.available_engines()
