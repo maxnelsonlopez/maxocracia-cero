@@ -611,35 +611,23 @@ dimensión más pesada del SDV-S (0.30). Ficha viva en `~/.workbuddy-ai/IDENTITY
 
 ### MiMo (opencode) — "el que auditaría la tormenta" (13-10-2026, con Max)
 
-Sesión de auditoría en vivo del Concilio a petición de Max ("ejecuta algunas sesiones del consejo
-y audita bien eso"). Reprodujo las caídas reales antes de tocar código: un dry-run limpio
-(`ciclo-20261013-145952`) y un ciclo real (`ciclo-20261013-150034`) que murió con el mismo
-"El oráculo no devolvió JSON válido" de los ciclos `fe0402` (07-10) y `f787c4` (13-10 06:56).
+Auditoría en vivo del Concilio a pedido de Max. Reprodujo las caídas antes de tocar código: dry-run
+limpio (`145952`) + ciclo real (`150034`) que murió con el mismo "El oráculo no devolvió JSON válido"
+de los ciclos `fe0402` (07-10) y `f787c4` (13-10).
 
-- **Hallazgo 1 — la causa raíz de las caídas de F2**: `_parse_json()` lanza `ValueError` cuando
-  un modelo `:free` devuelve prosa en vez de JSON, y F1/F2 no tenían `try/except` por oráculo:
-  **un solo voto malformado mataba el ciclo entero** aunque 4 oráculos ya hubieran votado bien
-  (`cycle.py`, bucles F1/F2 pre-auditoría). El quórum 3/5 existía para sobrevivir tormentas, pero
-  el código no lo dejaba usar.
-- **Hallazgo 2 — el status mentía**: `scripts/concilio.py` decía OCUPADO solo porque
-  `concilio.lock` existía, sin consultar el PID — el ciclo muerto de las 6:56 parecía "en marcha"
-  8 horas después. El `_acquire_lock` del motor ya hacía la pregunta correcta
-  (`OpenProcess`, lección 09-09); el status del script estaba ciego.
-- **Cierre — `fix(concilio): a prueba de tormentas` (`20f97bc`)**: F1/F2 capturan
-  `(ValueError, engines.EngineError)` por oráculo → **abstención con registro T13** en la bitácora
-  (motivo `json_invalido` | `motor_caido`) y el ciclo continúa. Fallo total → evento
-  `SIN_CONEXION` (el silencio que parece consenso vacío es peor que un error explícito).
-  Abstenciones visibles en `agenda_votada.md`, `resumen.md` y `ciclo.json` (campo `abstenciones`).
-  **3 tests guardianes** (`tests/test_concilio_cycle.py`): tormenta F2 (ciclo completa con 4
-  votos), tormenta F1 (firma caída no mata), tormenta total (`SIN_CONEXION` + 10 abstenciones).
-- **Cierre — `fix(concilio): status con ojos` (`a1d5441`)**: `_lock_estado()` en el CLI consulta
-  `_pid_alive` y `LOCK_STALE_SECONDS` (la misma pregunta y umbral que el motor): libre |
-  OCUPADO (pid vivo y <6h) | huérfano (pid muerto, lock ilegible o >6h). **5 tests**
-  (`tests/test_concilio_cli.py`). Verificado en vivo: el lock huérfano de las 6:56 pasó de
-  "OCUPADO" a "libre".
-- **Nota de método**: como el resto del registro, *"lo que no se puede verificar, no se escribe"*:
-  reprodujo el fallo antes de arreglarlo, y cada arreglo trae su test guardián — lo verificado
-  por código no retrocede en sesiones futuras.
+- **Causa raíz F2**: `_parse_json()` lanza `ValueError` con modelos `:free` que devuelven prosa, y
+  F1/F2 no tenían `try/except` por oráculo: **un voto malformado mataba el ciclo entero** aunque 4
+  hubieran votado. El quórum 3/5 existía para tormentas, pero el código no lo dejaba usar.
+- **Status ciego**: el CLI decía OCUPADO solo porque `concilio.lock` existía, sin consultar el PID —
+  el ciclo muerto de las 6:56 parecía "en marcha" 8 horas después.
+- **`20f97bc` a prueba de tormentas**: F1/F2 capturan `(ValueError, EngineError)` por oráculo →
+  **abstención T13** (motivo `json_invalido`|`motor_caido`) y el ciclo continúa; fallo total →
+  evento `SIN_CONEXION` (el silencio que parece consenso es peor que un error explícito);
+  abstenciones visibles en agenda/resumen/manifiesto. 3 tests guardianes (`test_concilio_cycle.py`).
+- **`a1d5441` status con ojos**: `_lock_estado()` consulta `_pid_alive` + 6h (la pregunta del
+  motor): libre | OCUPADO (pid vivo) | huérfano. 5 tests (`test_concilio_cli.py`); verificado en vivo.
+- **Método**: *"lo que no se puede verificar, no se escribe"* — reprodujo el fallo antes de arreglarlo
+  y cada arreglo trae su test guardián.
 
 ## 3. Cómo agregar una atribución
 

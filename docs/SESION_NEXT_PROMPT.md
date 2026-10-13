@@ -267,21 +267,16 @@ Base 37 (30+2+0+0+0+5); hoy 92 (30+2+15+15+15+15). Recalcularla si cambia el pes
 
 ## Jornada 13-10-2026 — Concilio a prueba de tormentas (MiMo + Max)
 
-Auditoría en vivo a petición de Max ("ejecuta algunas sesiones del consejo y audita eso").
-Reproducidas las caídas reales de F2 (ciclos `fe0402`, `f787c4`) con un ciclo real antes de tocar
-código. **Causa raíz**: `_parse_json` lanza con modelos `:free` que devuelven prosa, y F1/F2 no
-tenían aislamiento por oráculo — un solo JSON malformado mataba el ciclo entero. **Arreglos** (un
-commit por hito, test guardián en cada uno):
+Auditoría en vivo a pedido de Max. Reproducidas las caídas de F2 (ciclos `fe0402`, `f787c4`) con
+un ciclo real antes de tocar código. **Causa raíz**: `_parse_json` lanza con modelos `:free` que
+devuelven prosa, y F1/F2 no tenían aislamiento por oráculo — un JSON malformado mataba el ciclo.
 
 - **`20f97bc` a prueba de tormentas**: F1/F2 capturan `(ValueError, EngineError)` por oráculo →
-  abstención T13 en bitácora y el ciclo continúa (quórum 3/5 sobrevive 2 tormentas); fallo total →
-  evento `SIN_CONEXION`; abstenciones visibles en agenda/resumen/manifiesto. 3 tests guardianes.
-- **`a1d5441` status con ojos**: `_lock_estado()` consulta el PID (`_pid_alive` + 6h) — el lock
-  muerto de las 6:56 ya no decía OCUPADO. 5 tests.
-- Entrada en `atribuciones_sinteticas.md` (constelación, "el que auditaría la tormenta").
-- **Hallazgo documentado, NO arreglado**: la destilación H3 (09-10) reabrió el recorte de
-  `atribuciones_sinteticas.md` y la omisión de 6 docs del corpus (bitácora F1: `degradada: true`)
-  — el techo del registro volvió a apretar tras crecer. **Pendiente**: revisar topes de
-  `canon.py` post-destilación o destilar más el registro.
+  abstención T13 y el ciclo continúa (quórum 3/5 sobrevive 2 tormentas); fallo total →
+  `SIN_CONEXION`; abstenciones en agenda/resumen/manifiesto. 3 tests guardianes.
+- **`a1d5441` status con ojos**: `_lock_estado()` consulta PID (`_pid_alive` + 6h) — el lock
+  muerto de las 6:56 ya no decía OCUPADO. 5 tests. Entrada en `atribuciones_sinteticas.md`.
+- **Hallazgo NO arreglado**: la destilación H3 (09-10) reabrió el recorte del registro y la
+  omisión de 6 docs del corpus (`degradada: true`) — **pendiente**: revisar topes de `canon.py`.
 
 **Mantenido por**: Max + el agente de la jornada (harness) · **Próxima actualización**: al cierre de la siguiente sesión
