@@ -336,6 +336,38 @@ class _ControlStop(Exception):
         self.estado = estado
 
 
+def _abstener(abstenciones, bitacora, fase, role, engine, exc) -> None:
+    """Registra la abstención de un oráculo por tormenta ( JSON malformado
+    o motor caído) sin matar el ciclo. T13: la caída queda en la bitácora
+    con su motivo; sin registro no hay transparencia, y sin transparencia
+    el silencio se confundiría con consenso.
+    """
+    motivo = (
+        "json_invalido" if isinstance(exc, ValueError) else "motor_caido"
+    )
+    detalle = str(exc)[:300]
+    registro = {
+        "fase": fase,
+        "role": role,
+        "engine": engine.name,
+        "model": engine.model,
+        "motivo": motivo,
+        "detalle": detalle,
+    }
+    abstenciones.append(registro)
+    bitacora.log(
+        {
+            "fase": fase,
+            "evento": "abstencion",
+            "role": role,
+            "engine": engine.name,
+            "model": engine.model,
+            "motivo": motivo,
+            "detalle": detalle,
+        }
+    )
+
+
 def _gate(control: Control, bitacora: Bitacora, fase: str) -> None:
     """Frontera de control: si el custodio pausó, el ciclo se detiene limpio."""
     estado, _ = control.check()
@@ -480,6 +512,11 @@ def run_cycle(
             pausa_segundos if pausa_segundos is not None else _pausa_entre_llamadas(env)
         )
         firmas: List[Dict[str, Any]] = []
+        # A prueba de tormentas (auditoría Mimo, 13-10-2026): un oráculo que
+        # no devuelve JSON válido (modelo :free que divaga) o cuyo motor cae
+        # por red se ABTIENE con registro T13 — nunca mata el ciclo entero.
+        # El quórum (3 de 5) existe precisamente para sobrevivir tormentas.
+        abstenciones: List[Dict[str, Any]] = []
         for i, (role, engine) in enumerate(roles):
             _gate(control, bitacora, "F1")
             if i and pausa and not dry_run:
@@ -495,10 +532,22 @@ def run_cycle(
                 }
                 t13 = {"engine": engine.name, "model": engine.model, "dry_run": True}
             else:
-                text, engine_used, fallback = _call(
-                    engine, system, user, want_json=True, max_tokens=MAX_TOKENS_FIRMA
-                )
-                parsed = _parse_json(text)
+                try:
+                    text, engine_used, fallback = _call(
+                        engine,
+                        system,
+                        user,
+                        want_json=True,
+                        max_tokens=MAX_TOKENS_FIRMA,
+                    )
+                    parsed = _parse_json(text)
+                except (ValueError, engines.EngineError) as exc:
+                    # Tormenta en F1: la firma no decide el quórum; el voto
+                    # F2 sí. Abstención registrada y se continúa.
+                    _abstener(
+                        abstenciones, bitacora, "F1", role, engine, exc
+                    )
+                    continue
                 firma = parsed.get("firma") or {
                     "summary": text[:400],
                     "axiom_quotes": [],
@@ -539,10 +588,19 @@ def run_cycle(
                 }
                 t13 = {"engine": engine.name, "model": engine.model, "dry_run": True}
             else:
-                text, engine_used, fallback = _call(
-                    engine, system, user, want_json=True, max_tokens=MAX_TOKENS_VOTO
-                )
-                resp = _parse_json(text)
+                try:
+                    text, engine_used, fallback = _call(
+                        engine, system, user, want_json=True, max_tokens=MAX_TOKENS_VOTO
+                    )
+                    resp = _parse_json(text)
+                except (ValueError, engines.EngineError) as exc:
+                    # Tormenta en F2 (la fase que más muere): abstención con
+                    # registro; el resto de oráculos sigue votando. Sin voto
+                    # no hay voto — nunca un rechazo inventado por la red.
+                    _abstener(
+                        abstenciones, bitacora, "F2", role, engine, exc
+                    )
+                    continue
                 t13 = {
                     "engine": engine_used.name,
                     "model": engine_used.model,
@@ -593,6 +651,22 @@ def run_cycle(
         # Semántica del AVA (Cap 14.4): un oráculo cuyo "axioms.ok" es False
         # convierte TODOS sus votos en rechazo automático — no desaparece del
         # denominador, sino que empuja el consenso hacia abajo.
+        # Fallo total (auditoría Mimo, 13-10-2026): si la tormenta se llevó
+        # todos los votos, la bitácora lo dice explícitamente — nunca silencio
+        # que parezca consenso vacío.
+        if not votos and abstenciones:
+            bitacora.log(
+                {
+                    "fase": "F2",
+                    "evento": "SIN_CONEXION",
+                    "abstenciones": len(abstenciones),
+                    "detalle": (
+                        "Ningún oráculo pudo votar (red caída o JSON malformado "
+                        "en todos los motores): el ciclo queda sin quórum y la "
+                        "agenda en cola, con la causa registrada."
+                    ),
+                }
+            )
         quorum_ok = len(votos) >= REQUIRED_QUORUM
         approves = 0
         for v in votos:
@@ -650,6 +724,19 @@ def run_cycle(
             f"- Estado: **{'EJECUTABLE' if ejecutable else 'EN COLA'}**"
             + (" (dry-run, sin llamadas)" if dry_run else ""),
             "",
+        ]
+        if abstenciones:
+            lines.append(
+                f"## Abstenciones por tormenta ({len(abstenciones)})"
+            )
+            lines.append("")
+            for a in abstenciones:
+                lines.append(
+                    f"- **{a['role']}** ({a['engine']}/{a['model']}): "
+                    f"{a['motivo']} — {a['detalle'][:160]}"
+                )
+            lines.append("")
+        lines += [
             "## Propuestas (por oráculo)",
             "",
         ]
@@ -706,6 +793,14 @@ def run_cycle(
             f"- Quórum: {len(votos)} oráculos · Consenso: {consensus:.0%} · "
             f"Estado: {'EJECUTABLE' if ejecutable else 'EN COLA'}",
             "",
+        ]
+        if abstenciones:
+            resumen_lines.append(
+                f"**Tormenta**: {len(abstenciones)} abstención(es) registradas "
+                "(ver agenda y bitácora — el ciclo continuó con los disponibles)."
+            )
+            resumen_lines.append("")
+        resumen_lines += [
             "| Oráculo | Motor | AVA | Voto | Propuestas |",
             "|---|---|---|---|---|",
         ]
@@ -743,6 +838,7 @@ def run_cycle(
             "ejecutable": ejecutable,
             "dry_run": dry_run,
             "directivas": len(directivas),
+            "abstenciones": abstenciones,
             "artefactos": {
                 "firmas": str(firmas_path),
                 "agenda": str(agenda_path),

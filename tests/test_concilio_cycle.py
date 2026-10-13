@@ -318,3 +318,124 @@ def test_f1_registra_manifiesto_del_corpus(repo, tmp_path, fake_engine):
     ev = corpus[0]
     assert ev["perfil"] == "completo"
     assert "degradada" in ev and "omitidas" in ev and "recortadas" in ev
+
+
+# --- A prueba de tormentas (auditoría Mimo, 13-10-2026) ---
+
+
+def _storm_engine(monkeypatch, storm_role="Social", storm_fase="voto"):
+    """Como fake_engine, pero un rol devuelve prosa (no JSON) en la fase dada."""
+
+    def _fake_call(
+        engine_cfg, system, user, want_json=True, max_tokens=2000, **kwargs
+    ):
+        role = next((r for r in ORACLE_ROLES if r in system), "Economic")
+        es_firma = "CANON (l" in user
+        if storm_fase == "firma" and es_firma and role == storm_role:
+            return ("Discrepo en prosa, sin JSON: el canon es vasto.", engine_cfg, False)
+        if storm_fase == "voto" and not es_firma and role == storm_role:
+            return ("Propongo en prosa, sin JSON: la tormenta me alcanza.", engine_cfg, False)
+        if es_firma:
+            return (
+                json.dumps(
+                    {
+                        "firma": {
+                            "summary": f"resumen {role}",
+                            "axiom_quotes": ["INV1"],
+                            "critical_question": "que cambia?",
+                            "confidence": 0.9,
+                        }
+                    }
+                ),
+                engine_cfg,
+                False,
+            )
+        return (
+            json.dumps(
+                {
+                    "axioms": {"ok": True, "reasoning": "verificado"},
+                    "proposals": [
+                        {
+                            "title": f"Tarea del {role}",
+                            "source": "SESION_NEXT_PROMPT",
+                            "why": "avanza",
+                            "risks": "bajos",
+                            "tests": "pytest",
+                            "axioms": ["INV1"],
+                            "vote": "approve",
+                            "confidence": 0.8,
+                        }
+                    ],
+                    "veto": None,
+                }
+            ),
+            engine_cfg,
+            False,
+        )
+
+    monkeypatch.setattr(cycle_mod, "_call", _fake_call)
+
+
+def test_tormenta_f2_un_oraculo_abstiene_y_ciclo_continua(repo, tmp_path, monkeypatch):
+    """GUARDIAN: un JSON malformado en F2 abstiene al oráculo, no mata el ciclo.
+
+    Reproduce las caídas del 07-10 y 13-10-2026: un modelo :free devolvió
+    prosa y el ciclo entero murió aunque 4 oráculos ya hubieran votado.
+    """
+    _storm_engine(monkeypatch, storm_role="Social", storm_fase="voto")
+    manifest = run_cycle(
+        repo, workspace=str(tmp_path / "ws"), env=_make_env(), max_oracles=5
+    )
+
+    # el ciclo COMPLETÓ con los 4 disponibles
+    assert manifest["quorum_ok"] is True
+    assert manifest["ejecutable"] is True
+    assert "Social" not in manifest["oraculos"]
+    # la abstención está registrada (T13: sin registro no hay transparencia)
+    assert len(manifest["abstenciones"]) == 1
+    abs_social = manifest["abstenciones"][0]
+    assert abs_social["role"] == "Social"
+    assert abs_social["motivo"] == "json_invalido"
+    eventos = _bitacora_lines(manifest)
+    abs_events = [e for e in eventos if e["evento"] == "abstencion"]
+    assert len(abs_events) == 1 and abs_events[0]["fase"] == "F2"
+    # y se ve en la agenda humana
+    with open(manifest["artefactos"]["agenda"], encoding="utf-8") as fh:
+        assert "Abstenciones por tormenta" in fh.read()
+
+
+def test_tormenta_f1_firma_fallida_no_mata_el_ciclo(repo, tmp_path, monkeypatch):
+    """La firma caída en F1 tampoco mata el ciclo: el quórum lo decide F2."""
+    _storm_engine(monkeypatch, storm_role="Environmental", storm_fase="firma")
+    manifest = run_cycle(
+        repo, workspace=str(tmp_path / "ws"), env=_make_env(), max_oracles=5
+    )
+    assert manifest["quorum_ok"] is True
+    assert manifest["ejecutable"] is True
+    assert any(
+        a["role"] == "Environmental" and a["fase"] == "F1"
+        for a in manifest["abstenciones"]
+    )
+
+
+def test_tormenta_total_escribe_sinconexion(repo, tmp_path, monkeypatch):
+    """GUARDIAN: si la red se lleva todos los votos, la bitácora lo dice.
+
+    Silencio que parece consenso vacío es peor que un error explícito.
+    """
+
+    def _dead_call(engine_cfg, system, user, **kwargs):
+        raise cycle_mod.engines.EngineError("sin red: connection refused")
+
+    monkeypatch.setattr(cycle_mod, "_call", _dead_call)
+    manifest = run_cycle(
+        repo, workspace=str(tmp_path / "ws"), env=_make_env(), max_oracles=5
+    )
+    assert manifest["quorum_ok"] is False
+    assert manifest["ejecutable"] is False
+    eventos = _bitacora_lines(manifest)
+    assert any(e["evento"] == "SIN_CONEXION" for e in eventos)
+    # todas las caídas registradas como abstención (firma y voto)
+    abs_events = [e for e in eventos if e["evento"] == "abstencion"]
+    assert len(abs_events) == 10  # 5 firmas + 5 votos, ninguna muere el ciclo
+    assert all(e["motivo"] == "motor_caido" for e in abs_events)
