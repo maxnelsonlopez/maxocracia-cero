@@ -26,7 +26,7 @@ def _fake_env(overrides=None):
     env = {
         "NVIDIA_NIM_API_KEY": "nv-test",
         "NVIDIA_NIM_BASE_URL": "https://integrate.api.nvidia.com/v1",
-        "NVIDIA_NIM_MODEL": "deepseek-ai/deepseek-v4-flash-0731",
+        "NVIDIA_NIM_MODEL": "nvidia/nemotron-3-super-120b-a12b",
         "DEEPSEEK_API_KEY": "ds-test",
     }
     env.update(overrides or {})
@@ -55,7 +55,7 @@ def test_resolve_engine_desde_env():
     cfg = resolve_engine("nvidia", env=_fake_env())
     assert cfg.name == "nvidia"
     assert cfg.api_key == "nv-test"
-    assert cfg.model == "deepseek-ai/deepseek-v4-flash-0731"
+    assert cfg.model == "nvidia/nemotron-3-super-120b-a12b"
     assert cfg.base_url == "https://integrate.api.nvidia.com/v1"
     assert cfg.json_mode is True
 
@@ -212,7 +212,7 @@ def test_chain_call_falls_back_al_segundo_motor_y_firma_el_que_uso(monkeypatch):
 
     def fake_post(url, json=None, headers=None, timeout=None):
         attempts.append(json["model"])
-        if json["model"] == "deepseek-ai/deepseek-v4-flash-0731":
+        if json["model"] == "nvidia/nemotron-3-super-120b-a12b":
             return _fake_response("", 503)  # nvidia (primero disponible) cae
         return _fake_response("texto del deepseek", 200)  # deepseek responde
 
@@ -224,7 +224,7 @@ def test_chain_call_falls_back_al_segundo_motor_y_firma_el_que_uso(monkeypatch):
     assert cfg.name == "deepseek"
     assert cfg.model == "deepseek-chat"
     # nvidia intentó 3 veces (2 reintentos del 503) y la cadena pasó a deepseek
-    assert attempts[:3] == ["deepseek-ai/deepseek-v4-flash-0731"] * 3
+    assert attempts[:3] == ["nvidia/nemotron-3-super-120b-a12b"] * 3
     assert attempts[3] == "deepseek-chat"
 
 
@@ -267,6 +267,26 @@ def test_openrouter_default_es_modelo_vivo_sept2026():
     assert (
         "nvidia/nemotron-3-super-120b-a12b:free" in alternativas
     )  # verificado vivo el 13-09
+
+
+def test_defaults_no_usan_ningun_modelo_muerto_conocido():
+    """Guardián de poda (13-10): ni el NIM EOL ni los :free retirados.
+
+    deepseek-v4-flash-0731 murió el 09-21 y el 13-10 devolvió 410 Gone
+    matando el ciclo; su cuenta NIM tampoco sirve deepseek (404 de cuenta),
+    así que el default pasó a nemotron-super-120b (vivo, 1s, 13-10).
+    """
+    muertos = {
+        "deepseek-ai/deepseek-v4-flash-0731",
+        "z-ai/glm-4.5-air:free",
+        "deepseek/deepseek-r1-0528:free",
+        "qwen/qwen3.6-plus:free",
+    }
+    assert ENGINE_DEFAULTS["nvidia"]["default_model"] == "nvidia/nemotron-3-super-120b-a12b"
+    assert ENGINE_DEFAULTS["nvidia"]["default_model"] not in muertos
+    assert ENGINE_DEFAULTS["openrouter"]["default_model"] not in muertos
+    alternativas = set(ENGINE_DEFAULTS["openrouter"]["model_alternatives"])
+    assert not (alternativas & muertos)
 
 
 def test_call_engine_429_rota_a_siguiente_free(monkeypatch):

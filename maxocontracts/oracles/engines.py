@@ -65,7 +65,12 @@ ENGINE_DEFAULTS: Dict[str, Dict[str, Any]] = {
         "base_url_env": "NVIDIA_NIM_BASE_URL",
         "model_env": "NVIDIA_NIM_MODEL",
         "default_base_url": "https://integrate.api.nvidia.com/v1",
-        "default_model": "deepseek-ai/deepseek-v4-flash-0731",
+        # deepseek-v4-flash-0731 devolvió 410 Gone el 13-10 (EOL desde
+        # 09-21); el sucesor v4.1-flash no sirve para esta cuenta NIM
+        # (404 "not found for account" en coder-6.7b, timeout en v4.1).
+        # nemotron-super-120b verificado vivo el 13-10 (1s) y es también
+        # :free en OpenRouter — misma calidad en ambos proveedores.
+        "default_model": "nvidia/nemotron-3-super-120b-a12b",
         "json_mode": True,
     },
     "openrouter": {
