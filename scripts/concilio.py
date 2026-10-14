@@ -222,6 +222,20 @@ def cmd_metricas(args) -> int:
 
 
 def cmd_ciclo(args) -> int:
+    # Rotación :free viva antes de F1: API pública de OpenRouter con cache
+    # en el workspace (TTL 6h). Best-effort — si no hay red, manda la lista
+    # estática; nunca se aborta el ciclo por este refresh.
+    import os
+
+    from maxocontracts.oracles.engines import refresh_openrouter_free
+
+    cache = (os.environ.get("OPENROUTER_FREE_CACHE") or "").strip() or str(
+        Path(args.workspace) / "openrouter_free.json"
+    )
+    vivas = refresh_openrouter_free(
+        env=dict(os.environ, OPENROUTER_FREE_CACHE=cache)
+    )
+    print(f"rotación :free: {len(vivas)} modelos vivos (cache: {cache})")
     try:
         manifest = run_cycle(
             root=args.root,

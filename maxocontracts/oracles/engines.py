@@ -20,11 +20,12 @@ produjo el resultado.
 Diseño: `docs/architecture/concilio_oraculos_sinteticos_piloto.md` (§5).
 """
 
+import json
 import logging
 import os
 import time
 from dataclasses import dataclass
-from typing import Any, Dict, List, Mapping, Optional, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 import requests
 
@@ -124,6 +125,140 @@ DEFAULT_ORDER: Tuple[str, ...] = ("openrouter", "nvidia", "deepseek", "local")
 OPENROUTER_FREE_RPM = 20
 OPENROUTER_FREE_RPD_SIN_CREDITOS = 50
 OPENROUTER_FREE_RPD_CON_CREDITOS = 1000
+
+# --- Lista :free en vivo ----------------------------------------------------
+# OpenRouter retira sus modelos :free sin aviso (podas documentadas: 09-09
+# glm-4.5-air, 15-09 deepseek-r1/qwen3.6, 13-10 nemotron degradado). La API
+# pública /api/v1/models (sin auth) devuelve la lista vigente: con ella la
+# rotación prueba modelos vivos en vez de la lista estática que se pudre en
+# ENGINE_DEFAULTS. Best-effort: si no hay red manda el cache y, en último
+# término, la lista estática — nunca lanza.
+
+OPENROUTER_FREE_URL = "https://openrouter.ai/api/v1/models"
+FREE_CACHE_TTL_SECONDS = 6 * 3600  # 6h cubre varios ciclos/día
+_FREE_CACHE_DEFAULT = os.path.join("scratch", "concilio", "openrouter_free.json")
+# Clasificadores no votan: safety/embed/guard terminan en :free pero no razonan
+_FREE_EXCLUIR = ("embed", "safety", "guard")
+
+# Memo en proceso: los ciclos arrancan proceso nuevo, así que el archivo manda.
+_FREE_MEMO: Dict[str, Any] = {"ts": 0.0, "models": []}
+
+
+def _parsear_free(data: Any) -> List[str]:
+    """Ids :free aptos para votar, con más contexto primero."""
+    if not isinstance(data, list):
+        return []
+    filas: List[Tuple[str, int]] = []
+    for m in data:
+        if not isinstance(m, dict):
+            continue
+        mid = str(m.get("id") or "")
+        if not mid.endswith(":free"):
+            continue
+        if any(p in mid.lower() for p in _FREE_EXCLUIR):
+            continue
+        try:
+            ctx = int(m.get("context_length") or 0)
+        except (TypeError, ValueError):
+            ctx = 0
+        filas.append((mid, ctx))
+    filas.sort(key=lambda t: (-t[1], t[0]))
+    return [mid for mid, _ in filas]
+
+
+def _traer_free_data() -> Any:
+    """GET a la API pública de OpenRouter (sin auth, timeout corto)."""
+    resp = requests.get(OPENROUTER_FREE_URL, timeout=10)
+    resp.raise_for_status()
+    data = resp.json().get("data")
+    if not isinstance(data, list):
+        raise ValueError("respuesta de /models sin campo data")
+    return data
+
+
+def _cache_libre(env: Optional[Mapping[str, str]] = None) -> str:
+    entorno = env if env is not None else os.environ
+    return (entorno.get("OPENROUTER_FREE_CACHE") or "").strip() or _FREE_CACHE_DEFAULT
+
+
+def _leer_cache(ruta: str) -> Optional[List[str]]:
+    try:
+        with open(ruta, "r", encoding="utf-8") as fh:
+            modelos = json.load(fh).get("models")
+        return [str(m) for m in modelos] if isinstance(modelos, list) and modelos else None
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
+def _escribir_cache(ruta: str, modelos: List[str]) -> None:
+    try:
+        os.makedirs(os.path.dirname(ruta) or ".", exist_ok=True)
+        with open(ruta, "w", encoding="utf-8") as fh:
+            json.dump({"fetched_at": time.time(), "models": modelos}, fh, ensure_ascii=False)
+    except OSError as exc:  # el cache es opcional: mejor seguir sin él
+        logger.debug("no se pudo escribir cache :free (%s): %s", ruta, exc)
+
+
+def fetch_openrouter_free(
+    env: Optional[Mapping[str, str]] = None,
+    fetcher: Optional[Callable[[], Any]] = None,
+    ttl: float = FREE_CACHE_TTL_SECONDS,
+) -> List[str]:
+    """Ids :free vigentes de OpenRouter. Nunca lanza.
+
+    Prioridad: memo del proceso → cache de archivo fresco (TTL) → API
+    pública → cache viejo (degradado) → lista estática (última red).
+    """
+    ahora = time.time()
+    if _FREE_MEMO["models"] and ahora - float(_FREE_MEMO["ts"]) < ttl:
+        return list(_FREE_MEMO["models"])
+
+    ruta = _cache_libre(env)
+    vigente: Optional[List[str]] = None
+    fresco = False
+    vigente = _leer_cache(ruta)
+    if vigente:
+        try:
+            fresco = (ahora - os.path.getmtime(ruta)) < ttl
+        except OSError:
+            fresco = False
+        if fresco:
+            _FREE_MEMO.update(ts=ahora, models=vigente)
+            return list(vigente)
+
+    try:
+        modelos = _parsear_free((fetcher or _traer_free_data)())
+        if modelos:
+            _escribir_cache(ruta, modelos)
+            _FREE_MEMO.update(ts=ahora, models=modelos)
+            return list(modelos)
+    except Exception as exc:  # red caída o cuerpo raro: degradar, nunca romper
+        logger.warning("lista :free de OpenRouter no disponible: %s", exc)
+
+    if vigente:  # cache viejo > lista estática (que ya se pudo podar)
+        _FREE_MEMO.update(ts=ahora, models=vigente)
+        return list(vigente)
+    return list(ENGINE_DEFAULTS["openrouter"].get("model_alternatives", ()))
+
+
+def refresh_openrouter_free(
+    env: Optional[Mapping[str, str]] = None,
+    fetcher: Optional[Callable[[], Any]] = None,
+    ttl: float = FREE_CACHE_TTL_SECONDS,
+) -> List[str]:
+    """Actualiza `ENGINE_DEFAULTS["openrouter"]["model_alternatives"]` con la
+    lista :free vigente (la estática queda de red de seguridad al final).
+
+    El CLI la llama al inicio de cada ciclo; `resolve_engine()` lee
+    ENGINE_DEFAULTS después, así que la rotación del ciclo sale viva.
+    """
+    vivas = fetch_openrouter_free(env=env, fetcher=fetcher, ttl=ttl)
+    estaticas = tuple(ENGINE_DEFAULTS["openrouter"].get("model_alternatives", ()))
+    unidas = tuple(dict.fromkeys([*vivas, *estaticas]))
+    if vivas and unidas != estaticas:
+        ENGINE_DEFAULTS["openrouter"]["model_alternatives"] = unidas
+        logger.info("rotación :free refrescada (%d vivas, %d total)", len(vivas), len(unidas))
+    return vivas
 
 
 def resolve_engine(

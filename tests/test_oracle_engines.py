@@ -445,3 +445,132 @@ def test_call_engine_200_ilegible_sin_alternativas_acota_y_lanza(monkeypatch):
         )
     # acotado: 1 intento inicial + 2 reintentos, nada de bucle infinito
     assert len(llamadas) == 3
+
+
+# --- Lista :free en vivo (API pública de OpenRouter) ------------------------
+# OpenRouter poda sus :free sin aviso (09-09, 15-09, 13-10): la rotación se
+# refresca desde /api/v1/models con cache TTL y degrada a la lista estática.
+
+
+def _reset_memo(monkeypatch):
+    monkeypatch.setattr(
+        "maxocontracts.oracles.engines._FREE_MEMO", {"ts": 0.0, "models": []}
+    )
+
+
+def _datos_api():
+    """Réplica de /api/v1/models: pago, safety, y dos :free con contextos."""
+    return [
+        {"id": "modelo/pequeno:free", "context_length": 8000},
+        {"id": "modelo/grande:free", "context_length": 1000000},
+        {"id": "modelo/de-pago", "context_length": 2000000},
+        {"id": "otro/content-safety:free", "context_length": 999999},
+        {"id": "sin-contexto:free"},
+    ]
+
+
+def test_fetch_free_parsea_filtra_y_ordena():
+    from maxocontracts.oracles.engines import _parsear_free
+
+    modelos = _parsear_free(_datos_api())
+    # :free aptos, mayor contexto primero; safety y pago fuera
+    assert modelos == [
+        "modelo/grande:free",
+        "modelo/pequeno:free",
+        "sin-contexto:free",
+    ]
+
+
+def test_fetch_free_usa_cache_fresco_sin_reconsulta(tmp_path, monkeypatch):
+    _reset_memo(monkeypatch)
+    cache = tmp_path / "free.json"
+    cache.write_text(
+        '{"fetched_at": 0, "models": ["vivo/uno:free"]}', encoding="utf-8"
+    )
+
+    def no_consultar():
+        raise AssertionError("no debe consultar la API con cache fresco")
+
+    from maxocontracts.oracles.engines import fetch_openrouter_free
+
+    env = {"OPENROUTER_FREE_CACHE": str(cache)}
+    assert fetch_openrouter_free(env=env, fetcher=no_consultar) == ["vivo/uno:free"]
+
+
+def test_fetch_free_sin_red_usa_cache_viejo(tmp_path, monkeypatch):
+    _reset_memo(monkeypatch)
+    import time as _time
+
+    cache = tmp_path / "free.json"
+    cache.write_text(
+        '{"fetched_at": 0, "models": ["viejo/unico:free"]}', encoding="utf-8"
+    )
+    viejo = _time.time() - 7 * 3600  # más que el TTL de 6h
+    import os as _os
+
+    _os.utime(cache, (viejo, viejo))
+
+    def sin_red():
+        raise ConnectionError("red caida")
+
+    from maxocontracts.oracles.engines import fetch_openrouter_free
+
+    env = {"OPENROUTER_FREE_CACHE": str(cache)}
+    assert fetch_openrouter_free(env=env, fetcher=sin_red) == ["viejo/unico:free"]
+
+
+def test_fetch_free_sin_cache_ni_red_cae_a_lista_estatica(tmp_path, monkeypatch):
+    _reset_memo(monkeypatch)
+
+    def sin_red():
+        raise ConnectionError("red caida")
+
+    from maxocontracts.oracles.engines import ENGINE_DEFAULTS, fetch_openrouter_free
+
+    env = {"OPENROUTER_FREE_CACHE": str(tmp_path / "no-existe.json")}
+    assert fetch_openrouter_free(env=env, fetcher=sin_red) == list(
+        ENGINE_DEFAULTS["openrouter"]["model_alternatives"]
+    )
+
+
+def test_refresh_actualiza_engine_defaults_con_las_vivas(tmp_path, monkeypatch):
+    """El refresh une vivas (primero) + estáticas (red de seguridad al final)."""
+    _reset_memo(monkeypatch)
+    from maxocontracts.oracles import engines
+
+    originales = engines.ENGINE_DEFAULTS["openrouter"]["model_alternatives"]
+    monkeypatch.setitem(
+        engines.ENGINE_DEFAULTS["openrouter"], "model_alternatives", originales
+    )
+    env = {"OPENROUTER_FREE_CACHE": str(tmp_path / "free.json")}
+    vivas = engines.refresh_openrouter_free(env=env, fetcher=_datos_api)
+    assert vivas == [
+        "modelo/grande:free",
+        "modelo/pequeno:free",
+        "sin-contexto:free",
+    ]
+    unidas = engines.ENGINE_DEFAULTS["openrouter"]["model_alternatives"]
+    assert unidas[: len(vivas)] == tuple(vivas)
+    for estatica in originales:  # la red de seguridad no se pierde
+        assert estatica in unidas
+
+
+def test_refresh_con_api_muerta_no_pisa_la_lista(tmp_path, monkeypatch):
+    """Sin respuesta utilizable, ENGINE_DEFAULTS conserva la lista estática."""
+    _reset_memo(monkeypatch)
+    from maxocontracts.oracles import engines
+
+    originales = engines.ENGINE_DEFAULTS["openrouter"]["model_alternatives"]
+    monkeypatch.setitem(
+        engines.ENGINE_DEFAULTS["openrouter"], "model_alternatives", originales
+    )
+
+    def sin_red():
+        raise ConnectionError("red caida")
+
+    env = {"OPENROUTER_FREE_CACHE": str(tmp_path / "no-existe.json")}
+    vivas = engines.refresh_openrouter_free(env=env, fetcher=sin_red)
+    assert vivas == list(originales)
+    assert (
+        engines.ENGINE_DEFAULTS["openrouter"]["model_alternatives"] == originales
+    )
