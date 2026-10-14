@@ -267,16 +267,19 @@ Base 37 (30+2+0+0+0+5); hoy 92 (30+2+15+15+15+15). Recalcularla si cambia el pes
 
 ## Jornada 13-10-2026 — Concilio a prueba de tormentas (MiMo + Max)
 
-Auditoría en vivo a pedido de Max. Reproducidas las caídas de F2 (ciclos `fe0402`, `f787c4`) con
-un ciclo real antes de tocar código. **Causa raíz**: `_parse_json` lanza con modelos `:free` que
-devuelven prosa, y F1/F2 no tenían aislamiento por oráculo — un JSON malformado mataba el ciclo.
+Auditoría en vivo a pedido de Max; caídas de F2 (`fe0402`, `f787c4`) reproducidas en vivo antes
+de tocar código. **Causa raíz**: modelos `:free` que devuelven prosa + F1/F2 sin aislamiento.
 
-- **`20f97bc` a prueba de tormentas**: F1/F2 capturan `(ValueError, EngineError)` por oráculo →
-  abstención T13 y el ciclo continúa (quórum 3/5 sobrevive 2 tormentas); fallo total →
-  `SIN_CONEXION`; abstenciones en agenda/resumen/manifiesto. 3 tests guardianes.
-- **`a1d5441` status con ojos**: `_lock_estado()` consulta PID (`_pid_alive` + 6h) — el lock
-  muerto de las 6:56 ya no decía OCUPADO. 5 tests. Entrada en `atribuciones_sinteticas.md`.
-- **Hallazgo NO arreglado**: la destilación H3 (09-10) reabrió el recorte del registro y la
-  omisión de 6 docs del corpus (`degradada: true`) — **pendiente**: revisar topes de `canon.py`.
+- **`20f97bc` tormentas + `a1d5441` status**: F1/F2 capturan `(ValueError, EngineError)` por
+  oráculo → abstención T13, el ciclo continúa (quórum 3/5 sobrevive tormentas); fallo total →
+  `SIN_CONEXION`. Status con PID real (lock huérfano ya no dice OCUPADO). 8 tests guardianes.
+  Entrada en el registro (destilada: los guardianes atraparon al propio registro).
+- **Rotación :free**: `98b97fe` 410 EOL y 200 sin `choices` **rotan** en `call_engine`;
+  `874d580` lista :free **viva** desde `/api/v1/models` (pública, cache TTL 6h, degradación
+  memo→cache→API→estática) en `cmd_ciclo` antes de F1; `fd67ce8` default NIM →
+  `nemotron-3-super-120b-a12b` (v4-flash: 410 EOL; v4.1: 404 de cuenta). Suite 1183 ✓.
+- **Pendiente**: la destilación H3 (09-10) reabrió el recorte del registro y la omisión de
+  6 docs del corpus (`degradada: true`) — revisar topes de `canon.py`.
+- **Flaky**: `test_inbox` y limiter de `test_oracle_limits` (solo en orden/aislados).
 
 **Mantenido por**: Max + el agente de la jornada (harness) · **Próxima actualización**: al cierre de la siguiente sesión
