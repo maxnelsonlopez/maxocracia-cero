@@ -220,11 +220,13 @@ def call_engine(
 
     Reintenta con backoff ante errores transitorios (429/5xx, incluido el
     529 "Service temporarily overloaded" observado en NVIDIA NIM) y ante
-    fallos de conexión. En 429 honra `Retry-After`; en OpenRouter, agotados
-    los reintentos del mismo modelo, rota a la siguiente alternativa :free
-    (los límites free son por cuenta, pero repartir entre modelos evita
-    el model-level throttling del proveedor). Lanza EngineError al agotar
-    los intentos; la firma externa (engine, model) la reporta el llamador.
+    fallos de conexión. En 429 honra `Retry-After`. Rota a la siguiente
+    alternativa cuando el modelo está retirado (404 con mensaje de retiro,
+    o 410 Gone de modelos EOL) y cuando la respuesta 200 viene sin
+    estructura `choices` (prosa de un :free degradado); en OpenRouter los
+    límites free son por cuenta, pero repartir entre modelos evita el
+    model-level throttling del proveedor. Lanza EngineError al agotar los
+    intentos; la firma externa (engine, model) la reporta el llamador.
     """
     payload: Dict[str, Any] = {
         "model": cfg.model,
@@ -255,17 +257,22 @@ def call_engine(
             last_error = f"[{cfg.name}] no se pudo contactar: {exc}"
             logger.warning("%s (intento %d/%d)", last_error, attempt, max_retries)
             continue
-        # Modelo retirado/cambiado (OpenRouter :free rota sin aviso): probar
-        # la siguiente alternativa gratuita y actualizar cfg.model — así la
-        # firma T13 posterior sigue siendo la verdad del motor que respondió.
-        if resp.status_code == 404 and alternatives:
+        # Modelo retirado/cambiado (OpenRouter :free rota sin aviso; NIM
+        # devuelve 410 Gone con modelos EOL — 13-10: deepseek-v4-flash-0731,
+        # muerto desde 09-21): probar la siguiente alternativa y actualizar
+        # cfg.model — así la firma T13 posterior sigue siendo la verdad del
+        # motor que respondió.
+        if resp.status_code in (404, 410) and alternatives:
             body = resp.text.lower()
-            if "unavailable" in body or "not found" in body or "model" in body:
+            if resp.status_code == 410 or (
+                "unavailable" in body or "not found" in body or "model" in body
+            ):
                 nuevo = alternatives.pop(0)
                 logger.warning(
-                    "[%s] modelo %s no disponible (404: %s); probando %s",
+                    "[%s] modelo %s retirado (HTTP %s: %s); probando %s",
                     cfg.name,
                     cfg.model,
+                    resp.status_code,
                     resp.text[:120],
                     nuevo,
                 )
@@ -308,7 +315,26 @@ def call_engine(
             data = resp.json()
             return str(data["choices"][0]["message"]["content"] or "")
         except (ValueError, KeyError, IndexError, TypeError) as exc:
-            raise EngineError(f"[{cfg.name}] respuesta ilegible: {exc}") from exc
+            # 200 con cuerpo sin estructura (prosa/HTML de un :free degradado
+            # — 13-10: nemotron-3-ultra devolvió cuerpo sin `choices` y eso
+            # mataba el ciclo entero). Rota a la siguiente alternativa; sin
+            # alternativas, reintenta el mismo (transitorio) y solo lanza
+            # al agotar los intentos.
+            last_error = f"[{cfg.name}] respuesta ilegible: {exc}"
+            if alternatives:
+                nuevo = alternatives.pop(0)
+                logger.warning(
+                    "%s (modelo %s); probando %s", last_error, cfg.model, nuevo
+                )
+                cfg.model = nuevo
+                payload["model"] = nuevo
+                continue
+            if attempt < max_retries:
+                logger.warning(
+                    "%s (intento %d/%d)", last_error, attempt + 1, max_retries
+                )
+                continue
+            raise EngineError(last_error) from exc
     raise EngineError(last_error or f"[{cfg.name}] sin respuesta")
 
 

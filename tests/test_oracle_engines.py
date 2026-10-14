@@ -349,3 +349,99 @@ def test_openrouter_envia_referer_y_titulo(monkeypatch):
     call_engine(cfg, [{"role": "user", "content": "hola"}])
     assert "HTTP-Referer" in calls["headers"]
     assert "X-Title" in calls["headers"]
+
+
+# --- Rotación por tormenta de modelos (auditoría Mimo 13-10-2026) -----------
+
+
+def _respuesta_eol_410(modelo="deepseek-ai/deepseek-v4-flash-0731"):
+    """Réplica del 410 que devolvió NIM hoy: modelo EOL, sin alternativas."""
+    body = (
+        '{"type":"about:blank","title":"Gone","status":410,'
+        '"detail":"The model \'%s\' has reached its end of life on '
+        '2026-09-21T08:00:00Z and is no longer available."}' % modelo
+    )
+    return SimpleNamespace(status_code=410, text=body, json=lambda: {})
+
+
+def _respuesta_200_sin_choices(cuerpo="Claro, aqui tienes una prosa bonita..."):
+    """200 con cuerpo ilegible (prosa de un :free degradado, 13-10 15:54)."""
+
+    def json():
+        raise ValueError("Expecting value: line 1 column 1 (char 0)")
+
+    return SimpleNamespace(status_code=200, text=cuerpo, json=json)
+
+
+def test_call_engine_410_rota_a_alternativa(monkeypatch):
+    """410 Gone (modelo EOL de NIM) → rota en vez de matar el ciclo."""
+    state = {"n": 0}
+
+    def fake_post(url, json=None, headers=None, timeout=None):
+        state["n"] += 1
+        if state["n"] == 1:
+            return _respuesta_eol_410()
+        return _fake_response("sobrevivi con el sucesor", 200)
+
+    monkeypatch.setattr("maxocontracts.oracles.engines.requests.post", fake_post)
+    monkeypatch.setattr("maxocontracts.oracles.engines.time.sleep", lambda *a: None)
+    env = dict(_fake_env(), OPENROUTER_API_KEY="or-test")
+    cfg = resolve_engine("openrouter", env=env)
+    text = call_engine(cfg, [{"role": "user", "content": "hola"}], max_retries=0)
+    assert text == "sobrevivi con el sucesor"
+    assert cfg.model == cfg.model_alternatives[0]
+
+
+def test_call_engine_410_sin_alternativas_lanza(monkeypatch):
+    """Sin alternativas, el 410 sigue siendo EngineError (fallback de cadena)."""
+    monkeypatch.setattr(
+        "maxocontracts.oracles.engines.requests.post",
+        lambda *a, **k: _respuesta_eol_410(),
+    )
+    cfg = resolve_engine("nvidia", env=_fake_env())
+    cfg.model_alternatives = ()
+    with pytest.raises(EngineError, match="HTTP 410"):
+        call_engine(cfg, [{"role": "user", "content": "hola"}], max_retries=0)
+
+
+def test_call_engine_200_ilegible_rota_a_alternativa(monkeypatch):
+    """200 sin `choices` (prosa) → rota al siguiente modelo, no muere.
+
+    Es el bug exacto del ciclo 15:54 del 13-10: el cuerpo ilegible lanzaba
+    EngineError directo y ni siquiera probaba las alternativas.
+    """
+    state = {"n": 0}
+
+    def fake_post(url, json=None, headers=None, timeout=None):
+        state["n"] += 1
+        if state["n"] == 1:
+            return _respuesta_200_sin_choices()
+        return _fake_response("voto valido tras rotar", 200)
+
+    monkeypatch.setattr("maxocontracts.oracles.engines.requests.post", fake_post)
+    monkeypatch.setattr("maxocontracts.oracles.engines.time.sleep", lambda *a: None)
+    env = dict(_fake_env(), OPENROUTER_API_KEY="or-test")
+    cfg = resolve_engine("openrouter", env=env)
+    text = call_engine(cfg, [{"role": "user", "content": "hola"}], max_retries=0)
+    assert text == "voto valido tras rotar"
+    assert cfg.model == cfg.model_alternatives[0]
+
+
+def test_call_engine_200_ilegible_sin_alternativas_acota_y_lanza(monkeypatch):
+    """Sin alternativas, el cuerpo ilegible reintenta (acotado) y lanza."""
+    llamadas = []
+
+    def fake_post(url, json=None, headers=None, timeout=None):
+        llamadas.append(json["model"])
+        return _respuesta_200_sin_choices()
+
+    monkeypatch.setattr("maxocontracts.oracles.engines.requests.post", fake_post)
+    monkeypatch.setattr("maxocontracts.oracles.engines.time.sleep", lambda *a: None)
+    cfg = resolve_engine("nvidia", env=_fake_env())
+    cfg.model_alternatives = ()
+    with pytest.raises(EngineError, match="ilegible"):
+        call_engine(
+            cfg, [{"role": "user", "content": "hola"}], max_retries=2
+        )
+    # acotado: 1 intento inicial + 2 reintentos, nada de bucle infinito
+    assert len(llamadas) == 3
