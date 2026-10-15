@@ -102,3 +102,27 @@ def test_smtp_tiene_precedencia_y_ssl(monkeypatch):
     conn = _FakeSMTP_SSL.instances[-1]
     assert (conn.host, conn.port) == ("smtp.propio.test", 465)
     assert conn.login_args == ("a@propio.test", "")
+
+
+def test_send_email_generico_lleva_asunto_y_cuerpo(monkeypatch):
+    """Canal informativo (15-10): el Concilio envía digest con asunto/cuerpo propios.
+
+    send_reset_email quedó como wrapper sobre send_email genérico.
+    """
+    _clean_env(monkeypatch)
+    monkeypatch.setenv("MAIL_SERVER", "smtp.gmail.com")
+    monkeypatch.setenv("MAIL_PORT", "587")
+    monkeypatch.setenv("MAIL_USERNAME", "maxocracia@gmail.com")
+    monkeypatch.setenv("MAIL_PASSWORD", "abcdefghijklmnop")
+
+    with patch.object(mailer.smtplib, "SMTP", _FakeSMTP):
+        assert (
+            mailer.send_email("max@prueba.test", "Concilio — digest", "Cuerpo v1")
+            is True
+        )
+
+    conn = _FakeSMTP.instances[-1]
+    msg = conn.sent[0]
+    assert msg["To"] == "max@prueba.test"
+    assert msg["Subject"] == "Concilio — digest"
+    assert "Cuerpo v1" in msg.get_content()

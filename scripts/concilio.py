@@ -8,6 +8,8 @@ Comandos:
     python scripts/concilio.py reanudar              # reactiva
     python scripts/concilio.py detener               # detiene (requiere reanudar)
     python scripts/concilio.py mensaje "texto"       # directiva para el próximo ciclo
+    python scripts/concilio.py notificar             # digest informativo (dry-run)
+    python scripts/concilio.py notificar --send      # ... enviado por correo
     python scripts/concilio.py ciclo --oracles 5 --dry-run   # explícito
 
 Todo el control es un archivo (scratch/concilio/control.json) con nonce
@@ -226,6 +228,120 @@ def cmd_metricas(args) -> int:
     return 0
 
 
+def construir_digest(workspace: str) -> tuple:
+    """Digest informativo del Concilio → (asunto, cuerpo).
+
+    Solo informativo: refleja estado, pendientes y últimos ciclos; no pide
+    ninguna acción al destinatario (F3-F5 siguen siendo del custodio).
+    """
+    import datetime
+
+    control = _control(workspace)
+    data = control.leer()
+    lock = _lock_estado(Path(workspace) / "concilio.lock")
+    pend = cierres_pendientes(workspace)
+
+    lineas = [f"Concilio — digest {datetime.date.today().isoformat()}", ""]
+    lineas.append(
+        f"Estado: {data.get('estado')} · lock: {lock} · "
+        f"directivas en cola: {len(data.get('instrucciones', []))}"
+    )
+    lineas.append(f"Cierres F5 pendientes: {len(pend)}")
+    for p in pend[:5]:
+        lineas.append(f"  • {p['cycle_id']} · {len(p.get('oraculos', []))} oráculos")
+
+    cycles_dir = Path(workspace) / "cycles"
+    ciclos = []
+    if cycles_dir.exists():
+        ciclos = sorted(
+            cycles_dir.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True
+        )[:3]
+    if ciclos:
+        lineas.append("")
+        lineas.append("Últimos ciclos:")
+        for ciclo in ciclos:
+            meta = {}
+            try:
+                meta = json.loads((ciclo / "ciclo.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                pass
+            estado = (
+                "EJECUTABLE" if meta.get("ejecutable") is True else "en cola"
+                if meta.get("ejecutable") is False
+                else meta.get("ejecutable", "?")
+            )
+            lineas.append(
+                f"  • {ciclo.name} · {estado} · "
+                f"{len(meta.get('oraculos', []))} oráculos · "
+                f"consenso {meta.get('consensus', 0):.0%}"
+            )
+
+    lineas += ["", "Informativo — no requiere acción.", "— Primero tu pulso, luego tu acuerdo."]
+    cuerpo = "\n".join(lineas)
+    asunto = (
+        f"Concilio — digest · {len(pend)} cierres F5 pendientes · "
+        f"{'activa' if data.get('estado') == 'activo' else data.get('estado')}"
+    )
+    return asunto, cuerpo
+
+
+def _cargar_mailer():
+    """Carga app/mailer.py como módulo suelto (sin ejecutar app/__init__)."""
+    import importlib.util
+
+    ruta = Path(__file__).resolve().parents[1] / "app" / "mailer.py"
+    spec = importlib.util.spec_from_file_location("maxo_mailer", ruta)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _log_notificacion(workspace: str, destino: str, estado: str) -> None:
+    """Trazabilidad de cada intento en workspace/notificaciones.log (JSON por línea)."""
+    try:
+        with open(
+            Path(workspace) / "notificaciones.log", "a", encoding="utf-8"
+        ) as fh:
+            fh.write(
+                json.dumps(
+                    {"ts": time.time(), "para": destino, "estado": estado},
+                    ensure_ascii=False,
+                )
+                + "\n"
+            )
+    except OSError:
+        pass
+
+
+def cmd_notificar(args) -> int:
+    """Digest informativo al custodio: dry-run por defecto, --send para enviar."""
+    import os
+
+    asunto, cuerpo = construir_digest(args.workspace)
+    destino = (args.para or os.environ.get("CONCILIO_NOTIFY_TO", "")).strip()
+    if not args.send:
+        print(cuerpo)
+        print("\n[dry-run] no se envió. Usa --send para enviarlo por correo.")
+        _log_notificacion(args.workspace, destino or "(sin destino)", "dry_run")
+        return 0
+    if not destino:
+        print(
+            "[notificar] sin destinatario: pasa --para o define "
+            "CONCILIO_NOTIFY_TO en el .env",
+            file=sys.stderr,
+        )
+        _log_notificacion(args.workspace, "(sin destino)", "skipped")
+        return 2
+    mailer = _cargar_mailer()
+    ok = mailer.send_email(destino, asunto, cuerpo)
+    _log_notificacion(args.workspace, destino, "sent" if ok else "failed")
+    if not ok:
+        print("[notificar] failed (¿MAIL_ENABLED/SMTP en .env?)", file=sys.stderr)
+        return 1
+    print(f"[OK] digest enviado → {destino}")
+    return 0
+
+
 def cmd_ciclo(args) -> int:
     # Rotación :free viva antes de F1: API pública de OpenRouter con cache
     # en el workspace (TTL 6h). Best-effort — si no hay red, manda la lista
@@ -326,6 +442,15 @@ def main(argv=None) -> int:
 
     sub.add_parser("metricas", help="métricas de la memoria causal")
 
+    p_not = sub.add_parser(
+        "notificar",
+        help="digest informativo por correo (dry-run por defecto; --send para enviar)",
+    )
+    p_not.add_argument("--send", action="store_true", help="enviarlo de verdad")
+    p_not.add_argument(
+        "--para", default="", help="destinatario (default: CONCILIO_NOTIFY_TO del .env)"
+    )
+
     args = parser.parse_args(argv)
     if args.accion is None:
         # compatibilidad: sin subcomando = ciclo
@@ -354,6 +479,8 @@ def main(argv=None) -> int:
         return cmd_decidir(args)
     if args.accion == "metricas":
         return cmd_metricas(args)
+    if args.accion == "notificar":
+        return cmd_notificar(args)
     print(f"acción desconocida: {args.accion}", file=sys.stderr)
     return 2
 

@@ -1,0 +1,113 @@
+# -*- coding: utf-8 -*-
+"""Digest informativo del Concilio → correo (scripts/concilio.py notificar).
+
+Auditoría Mimo (15-10-2026): Max habilitó el correo de la Maxocracia como
+canal informativo — el Concilio puede enviar sus documentos, pero siempre
+sin pedir acción (F3-F5 siguen siendo del custodio) y con dry-run por
+defecto: nada sale por correo sin --send explícito.
+"""
+
+import json
+from types import SimpleNamespace
+
+import pytest
+
+import scripts.concilio as cli
+
+
+def _sembrar(ws, *, ejecutable=True):
+    ws.mkdir(parents=True, exist_ok=True)
+    ciclo = ws / "cycles" / "ciclo-20261015-120000-bbbbbb"
+    ciclo.mkdir(parents=True)
+    (ciclo / "ciclo.json").write_text(
+        json.dumps(
+            {
+                "cycle_id": "ciclo-20261015-120000-bbbbbb",
+                "ejecutable": ejecutable,
+                "oraculos": ["Economic", "Social"],
+                "consensus": 1.0,
+            }
+        ),
+        encoding="utf-8",
+    )
+    return ciclo
+
+
+def _mailer_falso(envios):
+    def send_email(para, asunto, cuerpo):
+        envios.append({"para": para, "asunto": asunto, "cuerpo": cuerpo})
+        return True
+
+    return SimpleNamespace(send_email=send_email)
+
+
+def test_construir_digest_refleja_estado_y_pendientes(tmp_path):
+    ws = tmp_path
+    _sembrar(ws)
+    cli.Control(ws).mensaje("directiva de prueba")
+    asunto, cuerpo = cli.construir_digest(str(ws))
+    assert "directivas en cola: 1" in cuerpo
+    assert "Cierres F5 pendientes: 1" in cuerpo
+    assert "ciclo-20261015-120000-bbbbbb" in cuerpo
+    assert "EJECUTABLE" in cuerpo
+    assert "no requiere acción" in cuerpo  # informativo, sin pedir nada
+    assert "digest" in asunto and "activa" in asunto
+
+
+def test_notificar_dry_run_no_toca_el_correo(tmp_path, capsys, monkeypatch):
+    ws = tmp_path
+    _sembrar(ws)
+
+    def _no_cargar():
+        raise AssertionError("el dry-run no debe cargar el mailer")
+
+    monkeypatch.setattr(cli, "_cargar_mailer", _no_cargar)
+    rc = cli.main(["--workspace", str(ws), "notificar"])
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "Cierres F5 pendientes: 1" in out
+    assert "[dry-run]" in out
+    log = (ws / "notificaciones.log").read_text(encoding="utf-8")
+    assert '"estado": "dry_run"' in log
+
+
+def test_notificar_send_envia_al_destino(tmp_path, capsys, monkeypatch):
+    ws = tmp_path
+    _sembrar(ws)
+    envios = []
+    monkeypatch.setattr(cli, "_cargar_mailer", lambda: _mailer_falso(envios))
+    rc = cli.main(
+        ["--workspace", str(ws), "notificar", "--send", "--para", "max@prueba.test"]
+    )
+    assert rc == 0
+    assert envios and envios[0]["para"] == "max@prueba.test"
+    assert "1 cierres F5" in envios[0]["asunto"]  # el conteo va en el asunto
+    assert "Cierres F5 pendientes: 1" in envios[0]["cuerpo"]
+    log = (ws / "notificaciones.log").read_text(encoding="utf-8")
+    assert '"estado": "sent"' in log
+
+
+def test_notificar_send_sin_destino_no_envia(tmp_path, capsys, monkeypatch):
+    ws = tmp_path
+    _sembrar(ws)
+    monkeypatch.delenv("CONCILIO_NOTIFY_TO", raising=False)
+
+    def _no_cargar():
+        raise AssertionError("sin destinatario no se debe cargar el mailer")
+
+    monkeypatch.setattr(cli, "_cargar_mailer", _no_cargar)
+    rc = cli.main(["--workspace", str(ws), "notificar", "--send"])
+    assert rc == 2
+    log = (ws / "notificaciones.log").read_text(encoding="utf-8")
+    assert '"estado": "skipped"' in log
+
+
+def test_notificar_usa_variable_de_entorno_como_destino(tmp_path, monkeypatch):
+    ws = tmp_path
+    _sembrar(ws)
+    envios = []
+    monkeypatch.setenv("CONCILIO_NOTIFY_TO", "custodio@maxocracia.test")
+    monkeypatch.setattr(cli, "_cargar_mailer", lambda: _mailer_falso(envios))
+    rc = cli.main(["--workspace", str(ws), "notificar", "--send"])
+    assert rc == 0
+    assert envios[0]["para"] == "custodio@maxocracia.test"

@@ -54,10 +54,10 @@ def build_reset_url(token: str) -> str:
     return f"{base}/reset?token={token}"
 
 
-def send_reset_email(to_email: str, reset_url: str) -> bool:
-    """Envía el correo de restablecimiento. True si se envió, False si no.
+def send_email(to_email: str, subject: str, body: str) -> bool:
+    """Envía un correo genérico. True si salió, False si no (best-effort).
 
-    Nunca lanza: el llamador no debe romper el flujo por un fallo de correo.
+    Nunca lanza: el llamador no debe romper su flujo por un fallo de correo.
     """
     if not mail_enabled():
         print(
@@ -83,16 +83,10 @@ def send_reset_email(to_email: str, reset_url: str) -> bool:
         use_tls = _flag("MAIL_USE_TLS", default=(port == 587))
 
         msg = EmailMessage()
-        msg["Subject"] = "Restablece tu contraseña — Maxocracia"
+        msg["Subject"] = subject
         msg["From"] = f"{from_name} <{from_email}>"
         msg["To"] = to_email
-        msg.set_content(
-            "Hola,\n\n"
-            "Pediste restablecer tu contraseña en Maxocracia.\n\n"
-            f"Abre este enlace (vale 1 hora, un solo uso):\n{reset_url}\n\n"
-            "Si no fuiste tú, ignora este correo: tu contraseña sigue intacta.\n\n"
-            "— Primero tu pulso, luego tu acuerdo."
-        )
+        msg.set_content(body)
 
         if use_ssl:
             with smtplib.SMTP_SSL(server, port, timeout=10) as smtp:
@@ -108,5 +102,18 @@ def send_reset_email(to_email: str, reset_url: str) -> bool:
                 smtp.send_message(msg)
         return True
     except Exception as exc:  # best-effort: no romper el flujo ni filtrar detalles
-        print(f"Warning: no se pudo enviar correo de reset: {type(exc).__name__}")
+        print(f"Warning: no se pudo enviar correo: {type(exc).__name__}")
         return False
+
+
+def send_reset_email(to_email: str, reset_url: str) -> bool:
+    """Envía el correo de restablecimiento. True si se envió, False si no."""
+    return send_email(
+        to_email,
+        "Restablece tu contraseña — Maxocracia",
+        "Hola,\n\n"
+        "Pediste restablecer tu contraseña en Maxocracia.\n\n"
+        f"Abre este enlace (vale 1 hora, un solo uso):\n{reset_url}\n\n"
+        "Si no fuiste tú, ignora este correo: tu contraseña sigue intacta.\n\n"
+        "— Primero tu pulso, luego tu acuerdo.",
+    )
