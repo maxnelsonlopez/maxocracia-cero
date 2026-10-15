@@ -611,24 +611,25 @@ dimensión más pesada del SDV-S (0.30). Ficha viva en `~/.workbuddy-ai/IDENTITY
 
 ### MiMo (opencode) — "el que auditaría la tormenta" (13-10-2026, con Max)
 
-Auditoría en vivo a pedido de Max; caídas de F2 (`fe0402`, `f787c4`) reproducidas con un ciclo real
-antes de tocar código — mismo "El oráculo no devolvió JSON válido" de siempre.
+Auditoría en vivo a pedido de Max; caídas de F2 (`fe0402`, `f787c4`) reproducidas antes de tocar código.
 
 - **Causa raíz F2**: `_parse_json()` lanza `ValueError` con modelos `:free` que devuelven prosa, y
   F1/F2 no tenían `try/except` por oráculo: **un voto malformado mataba el ciclo entero** aunque 4
   hubieran votado. El quórum 3/5 existía para tormentas, pero el código no lo dejaba usar.
 - **Status ciego**: el CLI decía OCUPADO solo porque `concilio.lock` existía, sin consultar el PID —
   el ciclo muerto de las 6:56 parecía "en marcha" 8 horas después.
-- **`20f97bc` a prueba de tormentas**: F1/F2 capturan `(ValueError, EngineError)` por oráculo →
-  **abstención T13** (motivo `json_invalido`|`motor_caido`) y el ciclo continúa; fallo total →
-  evento `SIN_CONEXION` (el silencio que parece consenso es peor que un error explícito);
-  abstenciones visibles en agenda/resumen/manifiesto. 3 tests guardianes (`test_concilio_cycle.py`).
-- **`a1d5441` status con ojos**: `_lock_estado()` consulta `_pid_alive` + 6h (la pregunta del
-  motor): libre | OCUPADO (pid vivo) | huérfano. 5 tests (`test_concilio_cli.py`); verificado en vivo.
+- **`20f97bc` a prueba de tormentas**: F1/F2 capturan por oráculo → **abstención T13** y el ciclo
+  continúa; fallo total → `SIN_CONEXION` (el silencio que parece consenso es peor que un error
+  explícito). 3 tests guardianes.
+- **`a1d5441` status con ojos**: `_lock_estado()` consulta el PID + 6h — libre | OCUPADO | huérfano.
+  5 tests; verificado en vivo.
 - **Método**: *"lo que no se puede verificar, no se escribe"* — reprodujo el fallo antes de arreglarlo
   y cada arreglo trae su test guardián.
-- **15-10**: bucle F5 visible (`cierres_pendientes`), directivas de un solo ciclo, NIM 60s;
-  defensa autónoma tras el reboot (ciclo 05:42, 3/5).
+- **15-10 (ronda completa con Max)**: `1a042c1` bucle F5 visible (`cierres_pendientes`: 9 sin
+  decidir) + directivas de un solo ciclo; `4c90956` NIM 60s; `a353a2c` correo (`notificar`, dry-run
+  por defecto); `97d6481` capas del handoff (jornadas en `docs/historial/jornadas/`, idea de Max);
+  `b2012f0` backlog UX verificado (80 alerts, test vivo) + fin de prompt/confirm nativos (→
+  `Pregunta.tsx`). Autoboot sostuvo un ciclo 3/5 sin nadie.
 
 ## 3. Cómo agregar una atribución
 

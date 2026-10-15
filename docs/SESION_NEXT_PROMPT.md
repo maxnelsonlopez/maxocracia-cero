@@ -221,6 +221,6 @@ línea abajo. Git guarda los hechos; esta capa guarda el estado.
 - [2026-10-03](historial/jornadas/2026-10-03.md) — laboratorio + precisión del sacrificio (Muse Spark + Max)
 - [2026-10-09](historial/jornadas/2026-10-09.md) — destilación del corpus, hitos 1-6 (Muse Spark + Max)
 - [2026-10-13](historial/jornadas/2026-10-13.md) — Concilio a prueba de tormentas (MiMo + Max)
-- [2026-10-15](historial/jornadas/2026-10-15.md) — bucle F5 visible + correo informativo (MiMo + Max)
+- [2026-10-15](historial/jornadas/2026-10-15.md) — F5 visible, correo `notificar`, capas del handoff, backlog UX (MiMo + Max)
 
 **Mantenido por**: Max + el agente de la jornada (harness) · **Próxima actualización**: al cierre de la siguiente sesión
