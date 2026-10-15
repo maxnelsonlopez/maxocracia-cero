@@ -14,6 +14,7 @@ from maxocontracts.concilio import (
     VALID_DECISIONS,
     RegistroAprendizajeError,
     canon as canon_mod,
+    cierres_pendientes,
     evidencia_determinista,
     leer_aprendizajes,
     leer_desacuerdos,
@@ -282,3 +283,62 @@ def test_destilado_rancio_devuelve_la_ventana(tmp_path):
     agenda = canon_mod.read_agenda(str(repo), workspace=str(ws))
     assert "Memoria del Concilio" in agenda  # ventana heredada
     assert "recién llegado" in agenda
+
+
+# --- Cierres F5 pendientes (auditoría Mimo 15-10-2026) ---
+# El bucle quedó abierto desde el 09-09: ciclos EJECUTABLEs sin `decidir`.
+
+
+def _sembrar_ciclo(ws, cycle_id, ejecutable=True, dry_run=False):
+    import json as _json
+
+    ciclo = ws / "cycles" / cycle_id
+    ciclo.mkdir(parents=True)
+    (ciclo / "ciclo.json").write_text(
+        _json.dumps(
+            {
+                "cycle_id": cycle_id,
+                "ejecutable": ejecutable,
+                "dry_run": dry_run,
+                "oraculos": ["Economic", "Social"],
+                "consensus": 1.0,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+
+def test_cierres_pendientes_lista_ejecutables_sin_decidir(tmp_path):
+    ws = tmp_path
+    _sembrar_ciclo(ws, "ciclo-20261001-000000-aaaaaa")
+    _sembrar_ciclo(ws, "ciclo-20261002-000000-bbbbbb", ejecutable=False)
+    _sembrar_ciclo(ws, "ciclo-20261003-000000-cccccc", dry_run=True)
+    pend = cierres_pendientes(str(ws))
+    assert [p["cycle_id"] for p in pend] == ["ciclo-20261001-000000-aaaaaa"]
+    assert pend[0]["oraculos"] == ["Economic", "Social"]
+
+
+def test_cierres_pendientes_desaparece_con_decision_f5(tmp_path):
+    ws = tmp_path
+    _sembrar_ciclo(ws, "ciclo-20261001-000000-aaaaaa")
+    assert len(cierres_pendientes(str(ws))) == 1
+    registrar_aprendizaje(
+        str(ws),
+        {
+            "cycle_id": "ciclo-20261001-000000-aaaaaa",
+            "candidate_id": "cand-1",
+            "hypothesis": "A mejora B",
+            "decision": "ratify",
+            "outcome": "verificado",
+        },
+    )
+    assert cierres_pendientes(str(ws)) == []
+
+
+def test_cierres_pendientes_mas_recientes_primero_y_con_tope(tmp_path):
+    ws = tmp_path
+    for i in range(1, 4):
+        _sembrar_ciclo(ws, f"ciclo-2026100{i}-000000-xxxxxx")
+    pend = cierres_pendientes(str(ws), limite=2)
+    assert len(pend) == 2
+    assert pend[0]["cycle_id"] == "ciclo-20261003-000000-xxxxxx"

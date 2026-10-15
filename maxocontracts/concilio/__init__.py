@@ -20,6 +20,7 @@ from .git_guard import guard_git_command
 from .memoria import (
     VALID_DECISIONS,
     RegistroAprendizajeError,
+    cierres_pendientes,
     leer_aprendizajes,
     leer_desacuerdos,
     leer_memoria_destilada,
@@ -50,4 +51,5 @@ __all__ = [
     "leer_desacuerdos",
     "metricas_aprendizaje",
     "RegistroAprendizajeError",
+    "cierres_pendientes",
 ]

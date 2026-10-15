@@ -25,6 +25,7 @@ from ..oracles import engines
 from .bitacora import Bitacora
 from .canon import ensamblar_capas, read_agenda
 from .control import ACTIVE, Control
+from .memoria import cierres_pendientes
 
 # Presupuesto de una llamada del Concilio. Con OpenRouter :free como principal
 # (decisión del custodio 15-09-2026, sin ingresos aún para DeepSeek): timeout
@@ -782,7 +783,8 @@ def run_cycle(
         with open(agenda_path, "w", encoding="utf-8") as fh:
             fh.write("\n".join(lines) + "\n")
 
-        # Resumen del ciclo (log humano, una línea por oráculo)
+        # Resumen del ciclo (log humano, una línea por oráculo); se escribe
+        # al final, después de la sección de cierres F5 pendientes.
         resumen_path = cycle_dir / "resumen.md"
         resumen_lines = [
             f"# Resumen del Concilio — {cycle_id}",
@@ -824,6 +826,26 @@ def run_cycle(
             "\n> Bitácora completa (firma T13 por llamada): eventos.jsonl · "
             "firmas: firmas.json · agenda: agenda_votada.md"
         )
+
+        # Cierres F5 pendientes (incluye este ciclo si es ejecutable): el
+        # aprendizaje es un paso manual del custodio y quedar oculto es lo
+        # que dejó el bucle abierto desde el 09-09.
+        pendientes = cierres_pendientes(str(workspace_path))
+        if ejecutable and not dry_run:
+            pendientes = [
+                {"cycle_id": cycle_id, "oraculos": [v["role"] for v in votos]}
+            ] + [p for p in pendientes if p.get("cycle_id") != cycle_id]
+        if pendientes and not dry_run:
+            resumen_lines.append("")
+            resumen_lines.append(
+                f"**Cierres F5 pendientes**: {len(pendientes)} — "
+                "ciclos EJECUTABLEs sin decisión `decidir` (ratify/revoke/queue)."
+            )
+            for p in pendientes[:5]:
+                resumen_lines.append(f"- `{p['cycle_id']}`")
+            resumen_lines.append(
+                "> F3-F5 son del custodio: `scripts/concilio.py decidir --cycle ...`"
+            )
         with open(resumen_path, "w", encoding="utf-8") as fh:
             fh.write("\n".join(resumen_lines) + "\n")
 
@@ -838,6 +860,7 @@ def run_cycle(
             "ejecutable": ejecutable,
             "dry_run": dry_run,
             "directivas": len(directivas),
+            "cierres_f5_pendientes": len(pendientes),
             "abstenciones": abstenciones,
             "artefactos": {
                 "firmas": str(firmas_path),
@@ -856,6 +879,18 @@ def run_cycle(
                 "manifest": str(manifest_path),
             }
         )
+        # Directivas de un solo ciclo: entregadas al F0 de este ciclo, se
+        # retiran al cierre limpio (un mensaje del custodio no debe repetirse
+        # en todos los ciclos futuros hasta que alguien lo borre a mano).
+        if directivas and not dry_run:
+            control.borrar_instrucciones()
+            bitacora.log(
+                {
+                    "fase": "CIERRE",
+                    "evento": "directivas_consumidas",
+                    "cantidad": len(directivas),
+                }
+            )
         return manifest
     except _ControlStop as stop:
         # El custodio pausó/detuvo: cierre limpio, sin más llamadas.

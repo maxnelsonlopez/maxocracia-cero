@@ -9,9 +9,11 @@ from pathlib import Path
 import pytest
 
 from maxocontracts.concilio import (
+    Control,
     CycleLockError,
     canon as canon_mod,
     cycle as cycle_mod,
+    registrar_aprendizaje,
     run_cycle,
 )
 from maxocontracts.concilio.bitacora import load_cycle
@@ -439,3 +441,72 @@ def test_tormenta_total_escribe_sinconexion(repo, tmp_path, monkeypatch):
     abs_events = [e for e in eventos if e["evento"] == "abstencion"]
     assert len(abs_events) == 10  # 5 firmas + 5 votos, ninguna muere el ciclo
     assert all(e["motivo"] == "motor_caido" for e in abs_events)
+
+
+# --- Cierre del bucle F5 (auditoría Mimo 15-10-2026) ---
+# F3-F5 son pasos manuales del custodio; el bucle quedó abierto en silencio
+# desde el 09-09. Aquí: directivas de un solo ciclo + pendientes visibles.
+
+
+def test_directivas_del_custodio_se_consumen_al_ciclo_completo(
+    repo, tmp_path, fake_engine
+):
+    """Un mensaje entregado al F0 no se repite en ciclos futuros."""
+    fake_engine()
+    ws = str(tmp_path / "ws")
+    control = Control(ws)
+    control.mensaje("Saludos de Max de la Maxocracia")
+    manifest = run_cycle(repo, workspace=ws, env=_make_env(), max_oracles=3)
+    assert manifest["directivas"] == 1  # el ciclo sí las recibió
+    assert control.instrucciones() == []  # y se retiraron al cierre limpio
+    eventos = _bitacora_lines(manifest)
+    assert any(e["evento"] == "directivas_consumidas" for e in eventos)
+
+
+def test_directivas_persisten_si_el_ciclo_no_cierra_limpio(
+    repo, tmp_path, fake_engine
+):
+    """Pausa del custodio = sin consumo: la directiva espera al próximo ciclo."""
+    fake_engine()
+    ws = str(tmp_path / "ws")
+    control = Control(ws)
+    control.mensaje("Esperen instrucciones")
+    control.pausar()
+    manifest = run_cycle(repo, workspace=ws, env=_make_env(), max_oracles=3)
+    assert manifest.get("pausado") is True
+    assert control.instrucciones() == ["Esperen instrucciones"]
+
+
+def test_resumen_y_manifest_registran_cierres_f5_pendientes(
+    repo, tmp_path, fake_engine
+):
+    """Los ciclos EJECUTABLEs sin `decidir` quedan a la vista (no ocultos)."""
+    fake_engine()
+    ws = str(tmp_path / "ws")
+    primero = run_cycle(repo, workspace=ws, env=_make_env(), max_oracles=3)
+    assert primero["cierres_f5_pendientes"] == 1  # él mismo espera F5
+    segundo = run_cycle(repo, workspace=ws, env=_make_env(), max_oracles=3)
+    assert segundo["cierres_f5_pendientes"] == 2
+    with open(segundo["artefactos"]["resumen"], encoding="utf-8") as fh:
+        resumen = fh.read()
+    assert "Cierres F5 pendientes" in resumen
+    assert primero["cycle_id"] in resumen
+
+
+def test_decision_f5_libera_el_cierre(repo, tmp_path, fake_engine):
+    """Registrar el aprendizaje del ciclo lo saca de la lista de pendientes."""
+    fake_engine()
+    ws = str(tmp_path / "ws")
+    primero = run_cycle(repo, workspace=ws, env=_make_env(), max_oracles=3)
+    registrar_aprendizaje(
+        ws,
+        {
+            "cycle_id": primero["cycle_id"],
+            "candidate_id": "Tarea del Economic",
+            "hypothesis": "La tarea avanza la coherencia",
+            "decision": "ratify",
+            "outcome": "verificado en revisión",
+        },
+    )
+    segundo = run_cycle(repo, workspace=ws, env=_make_env(), max_oracles=3)
+    assert segundo["cierres_f5_pendientes"] == 1  # solo él queda

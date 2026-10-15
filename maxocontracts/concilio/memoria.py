@@ -71,6 +71,49 @@ def leer_aprendizajes(workspace: str, n: int = 5) -> List[Dict[str, Any]]:
     return registros[-n:]
 
 
+# --- Cierres F5 pendientes (auditoría Mimo 15-10-2026) ---
+# Los ciclos EJECUTABLEs producen candidatos, pero F5 (decidir) es un paso
+# manual del custodio: desde el 09-09 nadie lo corrió y el bucle quedó
+# abierto en silencio. Aquí se hace visible sin decidir por nadie.
+
+
+def cierres_pendientes(workspace: str, limite: int = 10) -> List[Dict[str, Any]]:
+    """Ciclos EJECUTABLEs sin decisión F5 en el aprendizaje (más recientes primero).
+
+    Solo los ciclos completos (`ejecutable: true`, no dry-run): los que quedaron
+    en cola no esperan cierre. Devuelve `{cycle_id, oraculos, consensus}`.
+    """
+    cerrados = {str(r.get("cycle_id", "")) for r in leer_aprendizajes(workspace, n=10_000)}
+    cycles_dir = Path(workspace) / "cycles"
+    if not cycles_dir.exists():
+        return []
+    pendientes: List[Dict[str, Any]] = []
+    for ciclo in sorted(cycles_dir.iterdir(), key=lambda p: p.name, reverse=True):
+        manifest_path = ciclo / "ciclo.json"
+        if not manifest_path.exists():
+            continue
+        try:
+            data = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        if data.get("ejecutable") is not True or data.get("dry_run"):
+            continue
+        if str(data.get("cycle_id", ciclo.name)) in cerrados:
+            continue
+        pendientes.append(
+            {
+                "cycle_id": str(data.get("cycle_id", ciclo.name)),
+                "oraculos": data.get("oraculos", []),
+                "consensus": data.get("consensus"),
+            }
+        )
+        if len(pendientes) >= limite:
+            break
+    return pendientes
+
+
 # --- Cuarta dimensión: memoria de desacuerdos (Aster, 09-09-2026) ---
 # No solo guardamos lo que decidimos: guardamos qué alternativas se
 # descartaron, quién las defendió y por qué. Un civilización puede cometer

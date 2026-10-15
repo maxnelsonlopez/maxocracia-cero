@@ -10,6 +10,7 @@ import json
 import os
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -59,3 +60,24 @@ def test_lock_ilegible_es_huerfano(tmp_path):
     lock = ws / "concilio.lock"
     lock.write_text("esto no es json", encoding="utf-8")
     assert "huérfano" in cli._lock_estado(lock)
+
+
+def test_status_muestra_cierres_f5_pendientes(tmp_path, capsys):
+    """El bucle F5 abierto desde 09-09 ahora es visible en el status."""
+    ciclo = tmp_path / "cycles" / "ciclo-20261015-000000-aaaaaa"
+    ciclo.mkdir(parents=True)
+    (ciclo / "ciclo.json").write_text(
+        json.dumps(
+            {
+                "cycle_id": "ciclo-20261015-000000-aaaaaa",
+                "ejecutable": True,
+                "oraculos": ["Economic", "Social", "Futurist"],
+                "consensus": 1.0,
+            }
+        ),
+        encoding="utf-8",
+    )
+    cli.cmd_status(SimpleNamespace(workspace=str(tmp_path)))
+    salida = capsys.readouterr().out
+    assert "cierres F5 pendientes: 1" in salida
+    assert "ciclo-20261015-000000-aaaaaa" in salida

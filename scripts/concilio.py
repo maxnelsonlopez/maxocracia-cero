@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from maxocontracts.concilio import (  # noqa: E402
     Control,
     CycleLockError,
+    cierres_pendientes,
     run_cycle,
 )
 
@@ -83,6 +84,10 @@ def cmd_status(args) -> int:
         f"motores configurados: {', '.join(m.name + '/' + m.model for m in motores) or '(ninguno)'}"
     )
     print(f"orden de la cadena   : {', '.join(engines.DEFAULT_ORDER)}")
+    pend = cierres_pendientes(args.workspace)
+    print(f"cierres F5 pendientes: {len(pend)}")
+    for p in pend[:3]:
+        print(f"  • {p['cycle_id']} · {len(p.get('oraculos', []))} oráculos")
     cycles_dir = Path(args.workspace) / "cycles"
     if cycles_dir.exists():
         ciclos = sorted(
