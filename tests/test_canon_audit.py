@@ -123,6 +123,59 @@ def test_el_handoff_deja_margen_para_la_proxima_sesion():
     )
 
 
+# ── Capas documentales (15-10-2026): el handoff es estado + índice ──
+# Las jornadas cerradas viven en docs/historial/jornadas/ (fuera del corpus,
+# sin techo global). La regla de "destilar, no ampliar" se cumple a capas:
+# el handoff no crece con la historia; cada historia tiene su archivo.
+
+
+def _punteros_de_jornada() -> list:
+    """(fecha, ruta) de cada línea del índice de jornadas del handoff."""
+    import re
+
+    texto = (REPO / "docs" / "SESION_NEXT_PROMPT.md").read_text(encoding="utf-8")
+    inicio = texto.find("## Bitácora de jornadas")
+    if inicio == -1:
+        return []
+    seccion = texto[inicio:]
+    return re.findall(r"^- \[(\d{4}-\d{2}-\d{2})\]\(([^)]+)\)", seccion, re.M)
+
+
+def test_el_handoff_es_indice_y_no_guarda_cuerpos_de_jornada():
+    """Capa 1: ninguna jornada con cuerpo vive en el handoff — solo su índice."""
+    texto = (REPO / "docs" / "SESION_NEXT_PROMPT.md").read_text(encoding="utf-8")
+    assert "## Bitácora de jornadas" in texto, "el handoff perdió su índice de capas"
+    assert "\n## Jornada " not in texto, (
+        "hay una jornada con cuerpo en el handoff: archivarla en "
+        "docs/historial/jornadas/ y dejar solo su línea en el índice"
+    )
+
+
+def test_los_punteros_del_indice_resuelven_en_historial():
+    """Capa 1→2: cada jornada del índice existe; ninguna se queda sin índice."""
+    punteros = _punteros_de_jornada()
+    assert len(punteros) >= 5, f"solo {len(punteros)} jornadas en el índice"
+    for fecha, ruta in punteros:
+        destino = (REPO / "docs" / ruta).resolve()
+        assert destino.exists(), f"el índice apunta a {ruta} y no existe"
+        assert destino.name == f"{fecha}.md"
+    archivos = {p.name for p in (REPO / "docs" / "historial" / "jornadas").glob("*.md")}
+    indexados = {ruta.split("/")[-1] for _, ruta in punteros}
+    assert archivos == indexados, (
+        f"huérfanas: {sorted(archivos - indexados)}; "
+        f"fantasma: {sorted(indexados - archivos)}"
+    )
+
+
+def test_cada_jornada_archivada_cabe_en_su_tope():
+    """Capa 2: techo por jornada (8k) — si no cabe, destilar ESA jornada, no el handoff."""
+    for archivo in sorted((REPO / "docs" / "historial" / "jornadas").glob("*.md")):
+        n = len(archivo.read_text(encoding="utf-8"))
+        assert n <= 8_000, (
+            f"{archivo.name} pesa {n} chars: destilar esa jornada en su capa"
+        )
+
+
 def test_el_ledger_deepseek_conserva_las_huellas():
     """Destilar es comprimir, no amputar: cada ficha guarda fecha, obra y huella.
 

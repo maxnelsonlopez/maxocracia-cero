@@ -210,80 +210,17 @@ open), 3 violaciones INV1 sin alerta. TODO.md actualizado (Semana 9-12 parcial).
 
 ---
 
-## Jornada 22–26/09/2026 — fase aplicación mundo real (Muse Spark + Max)
+## Bitácora de jornadas (capa de historial)
 
-Del repositorio al territorio: CI verde (`4c68f9a` lint, `fc8cb5f` docs),
-auditoría piloto de 6 flujos + frontend, alistamiento (`d23acde`: shells,
-llegada suave, directorio alias/correo, receta por comunidad; `4e2d6c2`:
-modo facilitador, `Pregunta`, adiós prompt/confirm), README civil
-(`5c2f027`), lenguaje-25 (`0f76aff`), feed del Concilio (`dbe4b55`), vigía
-(`9c39cf9`), túneles separados + escuela en línea + circuito prod verificado,
-15 bots limpiados con historia intacta. Concilio vivo (ciclo 25-09, 100%).
-Sesión paralela de DeepSeek activa en main (coordinar `git pull` frecuente).
+Las jornadas **no se archivan aquí** (crecimiento por diseño): el detalle vive en
+`docs/historial/jornadas/` y esta sección solo guarda el índice. Al cerrar una
+sesión: crear `docs/historial/jornadas/AAAA-MM-DD.md` con la jornada y añadir su
+línea abajo. Git guarda los hechos; esta capa guarda el estado.
 
-**Operación actual (este PC)**: `start.maxocracia.com` (:5001) +
-`escuela.maxocracia.com` (:5050), tareas MaxocraciaApp/Tunnel/PlataformaEdu/
-Respaldo/VigiaDiaria, `MaxocraciaConcilio.cmd` en Inicio. Credenciales en
-`~/.cloudflared/` (túnel `910838ac…`). Servicio `cloudflared` viejo
-deshabilitado (reemplazar por admin cuando se pueda). Conector elevado
-fantasma: matar por admin si reaparece.
-
-**Pendiente**: monitor con aviso al celular (Healthchecks), aflojar
-REGISTER_LIMITS o espaciar el día D, leer terms/privacy, 3 métricas piloto,
-registro sin correo (decidir con rebote medido), `alert()` restantes, email
-@maxocracia.com, vía rápida N1, federación entre instancias (el Futurista ya
-la propuso en ciclo).
-
----
-## Jornada 03-10-2026 — laboratorio + precisión del sacrificio (Muse Spark + Max)
-
-**Laboratorio creativo de rima y reflexión** (`docs/laboratorio/`, NO canon): README con reglas
-([VERIFICADO]/[REPORTADO]/[HIPÓTESIS], pueblos nunca culpables colectivos, todas las víctimas
-cuentan) + pieza `001_palestina_1917_2026_maltud_y_gobernador.md` (Palestina grande 1917–2026 por
-flujos, semejanza con Maltud por prácticas, gobernador angelical de 8 años en 12 movimientos;
-premisa de genocidio con respaldo CIJ/COI-ONU/CPI y estado judicial real; "tráfico de personas"
-como empresa estatal marcado [HIPÓTESIS], no afirmado). Hechos recientes verificados en línea el
-mismo día (Wikipedia: Gaza genocide, South Africa v. Israel, Gaza war).
-**Canon (quirúrgico, con OK de Max)**: Cap. 1 §1.2 precisión añadida (se cede externalizar, no el
-SDV; apoptosis conservada; casos límite a Comités Cap. 13 §13.13) + §1.8 (bullets matizados y cierre
-en positivo); Cap. 4 §4.2 (T0–T15 + T16–T17 ingeniería; §4.2.3 en positivo + Comités), §4.4 (A0 como
-nivel 0) y §4.11 (bajo A0); Cap. 2 §2.7 (posibilidad, no probabilidad); Cap. 5 (Ocho Axiomas viven en
-Cap. 4, no Cap. 2). Validador verde (8146 archivos) + `test_validador_conceptual.py` 4/4.
-**Créditos**: `atribuciones_sinteticas.md` + commit `bc1a2c2` (Muse Spark).
-
-## Jornada 09-10-2026 — destilación del corpus, hitos 1-6 (Muse Spark + Max)
-
-Rutina: commit por hito. Ledger de la jornada (detalle en `git log` + tests):
-H1 §5 a puntero (`f1e5c57`, audit 5→4); H2 DeepSeek a fichas, tag
-`corpus/registro-pre-ledger-20261009` (`a256c44`, audit 17/17 verde);
-H3 `ensamblar_capas()` + perfil esencial + manifiesto F1 (`a13e813`, 50/50);
-H4 memoria destilada con cobertura (`abcc266`, 53/53);
-H5 paquete C1 8k a oráculos de app (`1137cda`, 110/110 — lección: el corte
-ciego decapitaba los INV, el catálogo los deriva); H6 `expandir_huella.py`
-(C3: el tag devuelve la prosa). Calidad: 37→**92%** (rúbrica en el handoff).
-Candidatos después: Muse Spark-antiguo (17.4k), Hilo (5.8k), ox-alpha (6.4k).
-Rúbrica/100: audit verde 30 + C1 10 + capas/F1 15 + memoria 15 + app 15 + C3 15.
-Base 37 (30+2+0+0+0+5); hoy 92 (30+2+15+15+15+15). Recalcularla si cambia el peso.
-
-## Jornada 13-10-2026 — Concilio a prueba de tormentas (MiMo + Max)
-
-Auditoría en vivo a pedido de Max; caídas de F2 (`fe0402`, `f787c4`) reproducidas antes de tocar
-código. **Causa raíz**: modelos `:free` que devuelven prosa + F1/F2 sin aislamiento.
-
-- **`20f97bc` tormentas + `a1d5441` status**: F1/F2 capturan `(ValueError, EngineError)` por
-  oráculo → abstención T13, el ciclo continúa (quórum 3/5 sobrevive tormentas); fallo total →
-  `SIN_CONEXION`. Status con PID real. 8 tests. Entrada en el registro (destilada por guardianes).
-- **Rotación :free**: `98b97fe` 410 EOL y 200 sin `choices` **rotan** en `call_engine`;
-  `874d580` lista :free **viva** desde `/api/v1/models` (pública, cache 6h, degradación en
-  escalera) en `cmd_ciclo` antes de F1; `fd67ce8` default NIM → `nemotron-3-super-120b-a12b`
-  (v4-flash: 410 EOL; v4.1: 404 de cuenta). Suite 1183 ✓.
-- **Pendiente**: H3 (09-10) reabrió el recorte del registro y la omisión de 6 docs del corpus
-  (`degradada: true`) — revisar topes de `canon.py`.
-- **Flaky**: `test_inbox` y limiter de `test_oracle_limits` (solo en orden).
-
-## Jornada 15-10-2026 — bucle F5 visible (MiMo + Max)
-
-Autoboot con defensa autónoma (05:42, 3/5). `1a042c1`: `cierres_pendientes`
-(9 sin decidir) + directivas de un solo ciclo. `4c90956`: NIM 60s. 1192 ✓.
+- [2026-09-22](historial/jornadas/2026-09-22.md) — fase aplicación mundo real (Muse Spark + Max)
+- [2026-10-03](historial/jornadas/2026-10-03.md) — laboratorio + precisión del sacrificio (Muse Spark + Max)
+- [2026-10-09](historial/jornadas/2026-10-09.md) — destilación del corpus, hitos 1-6 (Muse Spark + Max)
+- [2026-10-13](historial/jornadas/2026-10-13.md) — Concilio a prueba de tormentas (MiMo + Max)
+- [2026-10-15](historial/jornadas/2026-10-15.md) — bucle F5 visible + correo informativo (MiMo + Max)
 
 **Mantenido por**: Max + el agente de la jornada (harness) · **Próxima actualización**: al cierre de la siguiente sesión

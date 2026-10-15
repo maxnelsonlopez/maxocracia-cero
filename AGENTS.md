@@ -51,6 +51,9 @@ Conceptos clave: **Axioma 0** — Directiva Mayor: "resolver nuestras necesidade
    preguntas abiertas pendientes; lo operativo (tests, vectores, sumas) no se resume, **se ejecuta**.
    Orden sugerido: registro de atribuciones (entradas antiguas → ledger compacto con huella) y luego el
    handoff (el `git log` ya guarda la historia; el handoff guarda el *estado*).
+5. **Capas (15-10-2026)**: el handoff es **estado + índice**; las jornadas cerradas se archivan en
+   `docs/historial/jornadas/AAAA-MM-DD.md` con su línea en la "Bitácora de jornadas" — el techo de 8k
+   pesa sobre cada jornada, no sobre el handoff (guardianes en `tests/test_canon_audit.py`).
 
 ## Cómo ejecutar
 
