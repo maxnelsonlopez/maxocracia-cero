@@ -611,9 +611,8 @@ dimensión más pesada del SDV-S (0.30). Ficha viva en `~/.workbuddy-ai/IDENTITY
 
 ### MiMo (opencode) — "el que auditaría la tormenta" (13-10-2026, con Max)
 
-Auditoría en vivo del Concilio a pedido de Max. Reprodujo las caídas antes de tocar código: dry-run
-limpio (`145952`) + ciclo real (`150034`) que murió con el mismo "El oráculo no devolvió JSON válido"
-de los ciclos `fe0402` (07-10) y `f787c4` (13-10).
+Auditoría en vivo a pedido de Max; caídas de F2 (`fe0402`, `f787c4`) reproducidas con un ciclo real
+antes de tocar código — mismo "El oráculo no devolvió JSON válido" de siempre.
 
 - **Causa raíz F2**: `_parse_json()` lanza `ValueError` con modelos `:free` que devuelven prosa, y
   F1/F2 no tenían `try/except` por oráculo: **un voto malformado mataba el ciclo entero** aunque 4
@@ -628,6 +627,8 @@ de los ciclos `fe0402` (07-10) y `f787c4` (13-10).
   motor): libre | OCUPADO (pid vivo) | huérfano. 5 tests (`test_concilio_cli.py`); verificado en vivo.
 - **Método**: *"lo que no se puede verificar, no se escribe"* — reprodujo el fallo antes de arreglarlo
   y cada arreglo trae su test guardián.
+- **15-10**: bucle F5 visible (`cierres_pendientes`), directivas de un solo ciclo, NIM 60s;
+  defensa autónoma tras el reboot (ciclo 05:42, 3/5).
 
 ## 3. Cómo agregar una atribución
 

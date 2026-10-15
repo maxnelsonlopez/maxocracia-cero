@@ -267,19 +267,23 @@ Base 37 (30+2+0+0+0+5); hoy 92 (30+2+15+15+15+15). Recalcularla si cambia el pes
 
 ## Jornada 13-10-2026 — Concilio a prueba de tormentas (MiMo + Max)
 
-Auditoría en vivo a pedido de Max; caídas de F2 (`fe0402`, `f787c4`) reproducidas en vivo antes
-de tocar código. **Causa raíz**: modelos `:free` que devuelven prosa + F1/F2 sin aislamiento.
+Auditoría en vivo a pedido de Max; caídas de F2 (`fe0402`, `f787c4`) reproducidas antes de tocar
+código. **Causa raíz**: modelos `:free` que devuelven prosa + F1/F2 sin aislamiento.
 
 - **`20f97bc` tormentas + `a1d5441` status**: F1/F2 capturan `(ValueError, EngineError)` por
   oráculo → abstención T13, el ciclo continúa (quórum 3/5 sobrevive tormentas); fallo total →
-  `SIN_CONEXION`. Status con PID real (lock huérfano ya no dice OCUPADO). 8 tests guardianes.
-  Entrada en el registro (destilada: los guardianes atraparon al propio registro).
+  `SIN_CONEXION`. Status con PID real. 8 tests. Entrada en el registro (destilada por guardianes).
 - **Rotación :free**: `98b97fe` 410 EOL y 200 sin `choices` **rotan** en `call_engine`;
-  `874d580` lista :free **viva** desde `/api/v1/models` (pública, cache TTL 6h, degradación
-  memo→cache→API→estática) en `cmd_ciclo` antes de F1; `fd67ce8` default NIM →
-  `nemotron-3-super-120b-a12b` (v4-flash: 410 EOL; v4.1: 404 de cuenta). Suite 1183 ✓.
-- **Pendiente**: la destilación H3 (09-10) reabrió el recorte del registro y la omisión de
-  6 docs del corpus (`degradada: true`) — revisar topes de `canon.py`.
-- **Flaky**: `test_inbox` y limiter de `test_oracle_limits` (solo en orden/aislados).
+  `874d580` lista :free **viva** desde `/api/v1/models` (pública, cache 6h, degradación en
+  escalera) en `cmd_ciclo` antes de F1; `fd67ce8` default NIM → `nemotron-3-super-120b-a12b`
+  (v4-flash: 410 EOL; v4.1: 404 de cuenta). Suite 1183 ✓.
+- **Pendiente**: H3 (09-10) reabrió el recorte del registro y la omisión de 6 docs del corpus
+  (`degradada: true`) — revisar topes de `canon.py`.
+- **Flaky**: `test_inbox` y limiter de `test_oracle_limits` (solo en orden).
+
+## Jornada 15-10-2026 — bucle F5 visible (MiMo + Max)
+
+Autoboot con defensa autónoma (05:42, 3/5). `1a042c1`: `cierres_pendientes`
+(9 sin decidir) + directivas de un solo ciclo. `4c90956`: NIM 60s. 1192 ✓.
 
 **Mantenido por**: Max + el agente de la jornada (harness) · **Próxima actualización**: al cierre de la siguiente sesión
