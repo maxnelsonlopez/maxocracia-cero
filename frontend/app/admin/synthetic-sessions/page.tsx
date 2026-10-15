@@ -26,6 +26,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { apiFetch } from "../../lib/api";
+import Pregunta from "../../components/ui/Pregunta";
 
 type SessionStatus =
   | "active"
@@ -191,8 +192,10 @@ export default function SyntheticSessionsPage() {
   const [busy, setBusy] = useState(false);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
   const [notice, setNotice] = useState<string | null>(null);
 
+  const [confirmarRevocacion, setConfirmarRevocacion] = useState(false);
   const selected = detail?.session || sessions.find((item) => item.session_id === selectedId) || null;
   const latestAnalysis = useMemo<Analysis | null>(() => {
     const event = [...(detail?.events || [])].reverse().find((item) => item.event_type === "assistant_message");
@@ -322,8 +325,14 @@ export default function SyntheticSessionsPage() {
     }
   }
 
-  async function handleRevoke() {
-    if (!selected || !window.confirm("¿Revocar esta sesión? La revocación bloqueará futuras ejecuciones.")) return;
+  function handleRevoke() {
+    // M11: sin window.confirm (hostil en celular) — hoja Pregunta del repo.
+    if (!selected) return;
+    setConfirmarRevocacion(true);
+  }
+
+  async function ejecutarRevocacion() {
+    if (!selected) return;
     setBusy(true);
     try {
       const response = await apiFetch(`/api/synthetic-sessions/${selected.session_id}/revoke`, {
@@ -430,6 +439,18 @@ export default function SyntheticSessionsPage() {
           </>}
         </main>
       </div>
+      {confirmarRevocacion && (
+        <Pregunta
+          titulo="¿Revocar esta sesión?"
+          texto="La revocación bloqueará futuras ejecuciones."
+          confirmar="Revocar"
+          onConfirmar={() => {
+            setConfirmarRevocacion(false);
+            void ejecutarRevocacion();
+          }}
+          onCancelar={() => setConfirmarRevocacion(false)}
+        />
+      )}
     </div>
   );
 }

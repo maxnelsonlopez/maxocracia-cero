@@ -22,6 +22,7 @@ import { Info, Save, Settings, ShieldAlert, Award, FileText, User, Bot, Scale, S
 import 'reactflow/dist/style.css';
 import OracleNegotiationPanel from '../../components/OracleNegotiationPanel';
 import LegalContractView from '../[id]/LegalContractView';
+import Pregunta from '../../components/ui/Pregunta';
 
 import { ActionNode, ConditionNode, OracleNode, SDVNode, ReciprocityNode } from './components/CustomNodes';
 
@@ -112,6 +113,8 @@ export default function ContractBuilder() {
     const [newPartyName, setNewPartyName] = useState('');
     const [newPartyDelegates, setNewPartyDelegates] = useState('');
     const [newPartyQuorum, setNewPartyQuorum] = useState('0.6');
+    // M11: sin window.confirm (hostil en celular) — hoja Pregunta del repo.
+    const [plantillaPendiente, setPlantillaPendiente] = useState<string | null>(null);
 
     // Opciones de parte obligada para los bloques (creador + co-firmantes)
     const ownerOptions = React.useMemo(() => [
@@ -190,13 +193,16 @@ export default function ContractBuilder() {
         setNodes((nds) => injectOwners(nds));
     }, [injectOwners]);
 
-    // Cargador de plantillas predefinidas
+    // Cargador de plantillas predefinidas (la confirmación es Pregunta, no window)
     const loadTemplate = (templateName: string) => {
         if (nodes.length > 1) {
-            const confirmLoad = window.confirm("¿Seguro que deseas cargar esta plantilla? Se reemplazará el lienzo actual.");
-            if (!confirmLoad) return;
+            setPlantillaPendiente(templateName);
+            return;
         }
+        aplicarPlantilla(templateName);
+    };
 
+    const aplicarPlantilla = (templateName: string) => {
         if (templateName === 'colab') {
             setDuration(15);
             const me = currentUser ? currentUser.id : 1;
@@ -1262,6 +1268,19 @@ export default function ContractBuilder() {
                         />
                     </div>
                 </div>
+            )}
+            {plantillaPendiente && (
+                <Pregunta
+                    titulo="¿Cargar esta plantilla?"
+                    texto="Se reemplazará el lienzo actual."
+                    confirmar="Cargar plantilla"
+                    onConfirmar={() => {
+                        const nombre = plantillaPendiente;
+                        setPlantillaPendiente(null);
+                        aplicarPlantilla(nombre);
+                    }}
+                    onCancelar={() => setPlantillaPendiente(null)}
+                />
             )}
         </div>
     );

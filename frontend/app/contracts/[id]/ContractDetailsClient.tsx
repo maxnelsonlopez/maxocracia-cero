@@ -6,6 +6,7 @@ import { apiFetch } from '../../lib/api';
 import LegalContractView from './LegalContractView';
 import OracleNegotiationPanel from '../../components/OracleNegotiationPanel';
 import InfoTip from '../../components/ui/InfoTip';
+import Pregunta from '../../components/ui/Pregunta';
 import { 
   FileText, ArrowLeft, ShieldAlert, Award, Info, CheckCircle2, 
   UserCheck, AlertTriangle, Play, RefreshCw, Send, Zap,
@@ -334,14 +335,17 @@ export default function ContractDetailsPage() {
     appealed: { label: 'Apelado', cls: 'text-blue-400 bg-blue-500/10 border-blue-500/20' },
   };
 
-  const reportFulfillment = async (term: Term, status: 'fulfilled' | 'violated') => {
-    const evidence = window.prompt(
-      status === 'fulfilled'
-        ? 'Describe cómo cumpliste esta cláusula (evidencia, T13):'
-        : 'Describe el incumplimiento que reportas (evidencia, T13):',
-      '',
-    );
-    if (evidence === null) return; // cancelado
+  // M11: evidencia de cumplimiento/incumplimiento sin window.prompt (hostil en
+  // celular) — hoja Pregunta del repo; el texto vacío sigue permitido (como antes).
+  const [reportePendiente, setReportePendiente] = useState<{
+    term: Term;
+    status: 'fulfilled' | 'violated';
+  } | null>(null);
+
+  const enviarReporte = async (evidence: string) => {
+    const pendiente = reportePendiente;
+    if (!pendiente) return;
+    const { term, status } = pendiente;
     try {
       const res = await apiFetch(`/contracts/${contractId}/terms/${term.term_id}/fulfillment`, {
         method: 'POST',
@@ -359,6 +363,7 @@ export default function ContractDetailsPage() {
           ? `⚠️ Violación registrada: la parte obligada pierde γ ${Math.abs(delta).toFixed(2)} (INV1 vigila).`
           : `✅ Reporte registrado (${status}).`,
       );
+      setReportePendiente(null);
       loadContractData();
     } catch (err) {
       console.error(err);
@@ -1124,13 +1129,13 @@ export default function ContractDetailsPage() {
                         {isContractActive && (
                           <div className="flex gap-1.5 ml-auto">
                             <button
-                              onClick={() => reportFulfillment(term, 'fulfilled')}
+                              onClick={() => setReportePendiente({ term, status: 'fulfilled' })}
                               className="text-[9px] font-bold text-emerald-400 hover:text-emerald-300 border border-emerald-500/20 hover:border-emerald-500/40 rounded-lg px-2 py-1 transition-all"
                             >
                               ✓ Reportar cumplimiento
                             </button>
                             <button
-                              onClick={() => reportFulfillment(term, 'violated')}
+                              onClick={() => setReportePendiente({ term, status: 'violated' })}
                               className="text-[9px] font-bold text-rose-400 hover:text-rose-300 border border-rose-500/20 hover:border-rose-500/40 rounded-lg px-2 py-1 transition-all"
                             >
                               ✗ Reportar violación
@@ -1838,6 +1843,25 @@ export default function ContractDetailsPage() {
           />
         </div>
       </div>
+      )}
+      {reportePendiente && (
+        <Pregunta
+          titulo={
+            reportePendiente.status === 'fulfilled'
+              ? 'Reportar cumplimiento'
+              : 'Reportar incumplimiento'
+          }
+          texto={
+            reportePendiente.status === 'fulfilled'
+              ? 'Describe cómo cumpliste esta cláusula (evidencia, T13):'
+              : 'Describe el incumplimiento que reportas (evidencia, T13):'
+          }
+          placeholder="Evidencia"
+          confirmar="Enviar"
+          confirmarVacio
+          onConfirmar={(valor) => void enviarReporte(valor)}
+          onCancelar={() => setReportePendiente(null)}
+        />
       )}
     </div>
   );
