@@ -71,6 +71,10 @@ ENGINE_DEFAULTS: Dict[str, Dict[str, Any]] = {
         # nemotron-super-120b verificado vivo el 13-10 (1s) y es también
         # :free en OpenRouter — misma calidad en ambos proveedores.
         "default_model": "nvidia/nemotron-3-super-120b-a12b",
+        # NIM free es errático (timeouts de 120s observados el 15-10):
+        # 60s corta el estancamiento por llamada a la mitad y la cadena
+        # pasa a DeepSeek/u otro motor sin perder el ciclo.
+        "default_timeout": 60,
         "json_mode": True,
     },
     "openrouter": {
@@ -279,9 +283,9 @@ def resolve_engine(
         return None
     base_url = entorno.get(spec["base_url_env"]) or spec["default_base_url"]
     model = entorno.get(spec["model_env"]) or spec["default_model"]
-    timeout = DEFAULT_TIMEOUT
+    timeout = int(spec.get("default_timeout") or DEFAULT_TIMEOUT)
     try:
-        timeout = int(entorno.get(f"{name.upper()}_TIMEOUT") or DEFAULT_TIMEOUT)
+        timeout = int(entorno.get(f"{name.upper()}_TIMEOUT") or timeout)
     except (TypeError, ValueError):
         pass
     return EngineConfig(

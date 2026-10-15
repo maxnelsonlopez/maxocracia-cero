@@ -289,6 +289,20 @@ def test_defaults_no_usan_ningun_modelo_muerto_conocido():
     assert not (alternativas & muertos)
 
 
+def test_nvidia_timeout_default_corta_y_otros_no():
+    """NIM free es errático (timeouts de 120s el 15-10): 60s por defecto.
+
+    El entorno sigue mandando (NVIDIA_TIMEOUT) y el resto de motores
+    conserva el timeout global de 120s.
+    """
+    cfg = resolve_engine("nvidia", env=_fake_env())
+    assert cfg.timeout == 60
+    ds = resolve_engine("deepseek", env=_fake_env())
+    assert ds.timeout == 120
+    custom = resolve_engine("nvidia", env=dict(_fake_env(), NVIDIA_TIMEOUT="30"))
+    assert custom.timeout == 30
+
+
 def test_call_engine_429_rota_a_siguiente_free(monkeypatch):
     """429 persistente en el modelo principal → rota al siguiente :free.
 
