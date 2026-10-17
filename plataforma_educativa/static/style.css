@@ -257,3 +257,16 @@ hr { border: none; border-top: 1px solid var(--line); margin: 18px 0; }
 .hero .muted { max-width: 640px; margin: 0 auto; }
 #guest-view .panel.wide { min-height: auto; }
 .nudge { border: 1px dashed var(--brand); border-radius: 8px; padding: 10px 12px; }
+
+/* El repaso de lo aprendido: la base nunca se gradúa (cuidado, no examen).
+   Repasar devuelve el brillo y jamás resta: por eso el aviso va en verde. */
+.round-item {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--card);
+}
+.round-item b { font-size: 0.95rem; }
+.rounds-ok {
+  background: #dff3e6; color: var(--ok); padding: 10px 12px;
+  border-radius: 10px; font-weight: 600;
+}

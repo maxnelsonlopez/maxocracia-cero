@@ -612,6 +612,105 @@ function renderLights(data) {
 }
 
 // ------------------------------------------------------------------
+// El repaso de lo aprendido (lo que el corpus llama "rondas anti-δ"):
+// la base nunca se gradúa. Lo dominado no se borra, pero se oxida si no se
+// visita. Repasar devuelve el brillo y no castiga: cuidado, nunca examen.
+// ------------------------------------------------------------------
+function openRounds() {
+  $("rounds-body").innerHTML = '<p class="muted">Mirando qué piezas piden repaso…</p>';
+  $("rounds-modal").hidden = false;
+  loadRounds();
+}
+
+function loadRounds() {
+  api("/api/me/rounds").then(renderRounds).catch(function (err) {
+    $("rounds-body").innerHTML = '<p class="error">No pudimos mirar tus piezas: ' +
+      esc(err && err.message ? err.message : "error de conexión") + "</p>";
+  });
+}
+
+function semanasSinTocar(iso) {
+  if (!iso) return null;
+  var dias = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+  return Math.max(0, Math.floor(dias / 7));
+}
+
+function renderRounds(data) {
+  var lots = data.lots || [];
+  var pendientes = lots.filter(function (l) { return l.needs_round; });
+  var alDia = lots.filter(function (l) { return !l.needs_round; });
+
+  var html = '<p class="muted">Lo que dominaste no se borra, pero se oxida si no ' +
+    "lo visitas. Estas piezas llevan tiempo sin tocarse: repasarlas no te quita " +
+    "nada y te devuelve el brillo. No es un examen, es cuidado.</p>";
+
+  if (!lots.length) {
+    html += '<p class="muted">Todavía no tienes piezas dominadas. Cuando construyas ' +
+      "la primera, aquí vas a poder mantenerla viva.</p>";
+    $("rounds-body").innerHTML = html;
+    return;
+  }
+
+  if (!pendientes.length) {
+    html += '<p class="rounds-ok">✨ Todo al día: ninguna pieza pide repaso todavía.</p>';
+  } else {
+    html += "<h3>" + pendientes.length + " pieza" + (pendientes.length === 1 ? "" : "s") +
+      " pide" + (pendientes.length === 1 ? "" : "n") + " repaso</h3>" + '<div class="list">';
+    pendientes.forEach(function (l) {
+      var semanas = semanasSinTocar(l.updated_at);
+      var detalle = esc(l.branch) + " · " + estadoLabel[l.estado];
+      if (semanas) {
+        detalle += " · " + semanas + " semana" + (semanas === 1 ? "" : "s") + " sin tocarlo";
+      }
+      if (l.rounds) {
+        detalle += " · repasado " + l.rounds + " vez" + (l.rounds === 1 ? "" : "es");
+      }
+      html += '<div class="round-item"><div><b>' + esc(l.titulo) + "</b>" +
+        '<div class="muted">' + detalle + "</div></div>" +
+        '<button class="small primary" data-round="' + l.topic_id + '">Repasar</button></div>';
+    });
+    html += "</div>";
+  }
+
+  if (alDia.length) {
+    html += '<p class="muted">' + alDia.length + " pieza" + (alDia.length === 1 ? "" : "s") +
+      " al día.</p>";
+  }
+  $("rounds-body").innerHTML = html;
+  bindRoundButtons();
+}
+
+function bindRoundButtons() {
+  Array.prototype.forEach.call(
+    $("rounds-body").querySelectorAll("[data-round]"),
+    function (btn) {
+      btn.addEventListener("click", function () {
+        doRound(btn.getAttribute("data-round"), btn);
+      });
+    }
+  );
+}
+
+function doRound(topicId, btn) {
+  btn.disabled = true;
+  btn.textContent = "Repasando…";
+  api("/api/topics/" + topicId + "/round", { method: "POST" }).then(function (data) {
+    if (data.error) {
+      btn.disabled = false;
+      btn.textContent = "Repasar";
+      $("rounds-body").insertAdjacentHTML("afterbegin",
+        '<p class="error">' + esc(data.error) + "</p>");
+      return;
+    }
+    loadRounds();
+    if (getToken()) loadAll();
+  }).catch(function () {
+    btn.disabled = false;
+    btn.textContent = "Repasar";
+  });
+}
+
+// ------------------------------------------------------------------
 // Celebración (guardarraíl: jamás un ranking; la ciudad se ilumina junta)
 // ------------------------------------------------------------------
 function celebrate(passed, correct, total, score) {
@@ -770,6 +869,10 @@ function init() {
   $("btn-lights").addEventListener("click", openLights);
   $("btn-lights-cancel").addEventListener("click", function () {
     $("lights-modal").hidden = true;
+  });
+  $("btn-rounds").addEventListener("click", openRounds);
+  $("btn-rounds-cancel").addEventListener("click", function () {
+    $("rounds-modal").hidden = true;
   });
   $("lights-toggle-input").addEventListener("change", function () {
     var on = this.checked;

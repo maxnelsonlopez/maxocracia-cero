@@ -86,6 +86,7 @@
         <input type="text" id="tree-search" placeholder="Buscar tema...">
         <button id="btn-city-toggle" class="ghost small">🗺 La ciudad</button>
         <button id="btn-lights" class="ghost small">🏮 La luz de la ciudad</button>
+        <button id="btn-rounds" class="ghost small">🔄 Repasar lo aprendido</button>
       </div>
       <div id="tree" class="tree"><p class="muted">Cargando el mapa…</p></div>
     </div>
@@ -209,6 +210,18 @@
       <div id="lights-body"></div>
       <div class="modal-actions">
         <button id="btn-lights-cancel" class="ghost">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- El repaso de lo aprendido: la base nunca se gradúa. Lo dominado no se
+       borra, pero se oxida si no se visita; repasar devuelve el brillo. -->
+  <div id="rounds-modal" class="modal" hidden>
+    <div class="modal-card">
+      <h2>🔄 Repasar lo aprendido</h2>
+      <div id="rounds-body"></div>
+      <div class="modal-actions">
+        <button id="btn-rounds-cancel" class="ghost">Cerrar</button>
       </div>
     </div>
   </div>
