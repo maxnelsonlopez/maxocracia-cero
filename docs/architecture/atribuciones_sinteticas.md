@@ -84,6 +84,9 @@ Regla del registro: **toda atribución aquí es verificable** — cada entrada c
 - (29/8) Parlamento Educativo: umbral años↔índice votable (`parliament/educativo`, critical 60/75, CHECK 12-30, anti-flip-flop 14d, guard NaN); diseño Nemotron + propuesta MiniMax; 21 tests. `PROPUESTA_PARLAMENTO_UMBRAL_EDUCATIVO.md`.
 - (24/9) Form Cero móvil: scroll por paso + terms/privacy en pestaña nueva (`FormWizard.tsx`, `forms/cero/page.tsx`; tsc+eslint). `dc9c1b0`.
 - (25/9) Endurecimiento: reporte externo cerrado, 21 commits (`be47a66`…`5e66ef8`) — escuela (sin debugger, CSP/HSTS, rate limit auth, TTL tokens) + núcleo (revocación JWT `token_version`, sesión en users/interchanges/reputation/resources, webhooks fail-closed, `TRUST_PROXY`, cuotas oráculo, `JWT_KEY_SEPARATION` + `JWT_SECRET_KEY_PREVIOUS`), receta 30-90 días y `LOG_HUMANO`/`LOG_METRICAS_CADA`.
+- (17/10) Cierre del bucle: 10 ciclos (8-9/9–15/10) sin decisión → 11 registros en `scratch/concilio/aprendizaje.jsonl`; diagnóstico del bucle abierto 39 días (4 ideas repetidas ~30 veces, varias ya hechas). Doc `docs/architecture/concilio_que_lee_el_mundo.md`: fuentes con fecha, y Jev verificado (pesos del modelo, no votos ponderados).
+- (17/10) Cuatro piezas: coherencia como puerta de CI `8b4e00e`; ayuda emergente en matching `80ac230`; pantalla de repaso en la Ciudad `934f37a`; contrato de cursor + prueba de conteo de consultas `16458ed`.
+- (17/10) Ronda de interpretación `517ff42`: `maxocontracts/concilio/interpretacion.py` — escucha lecturas del canon, registra minorías en `desacuerdos.jsonl`, jamás lo escribe (7 tests). SDV-E indexado en zg (741 archivos, 100%).
 
 ### ox-alpha — "el bibliotecario de la coherencia"
 - **Auditoría de integridad del libro (22/8/2026)**: verificación determinista de enlaces
@@ -203,35 +206,15 @@ Regla del registro: **toda atribución aquí es verificable** — cada entrada c
     educativa **99/99** en verde. Cero dependencias nuevas (solo stdlib).
 
 ### Muse Spark (Meta) — "el que tejió la memoria"
-- **Buscador educativo — B2 Corpus verificado (4/9/2026, sesión con Max;
-  continúa el diseño $0 de GLM en `DISENO_BUSCADOR_EDUCATIVO_GRATUITO.md`)**:
-  - **Esquema** (`plataforma_educativa/app/schema.py` — `buscador_feeds`,
-    `buscador_docs`, `buscador_docs_fts` con degradación a LIKE): commit `4a1b898`.
-  - **Motor** (`plataforma_educativa/app/buscador.py` — punto único de red
-    `_http_get_bytes`, `parse_feed` RSS/Atom solo stdlib, `wayback_first_capture`
-    por CDX, `registrar/verificar/ingerir_feed` con regla M15,
-    `materializar_seed`, `engine_corpus` FTS5→LIKE integrado segundo en
-    `buscar()`; rutas `GET /corpus`, `GET/POST /feeds`,
-    `POST /feeds/<id>/verificar|ingerir`, `POST /seeds/<id>/materializar` en
-    `app/buscador_routes.py` — lectura pública, escritura solo coordinador):
-    commit `d10229b`.
-  - **Tests** (`plataforma_educativa/tests/test_buscador_b2.py` — 13 pruebas
-    sin red: parse, candidatura/idempotencia, verificación RSS/HTML/404/502,
-    ingesta idempotente, materialización, LIKE sin FTS, CDX): commit `8e622c2`;
-    suite plataforma **112/112** en verde (34/34 del buscador: 21 B1 + 13 B2).
-- **Buscador educativo — B3 Score con memoria + UI (4/9/2026, sesión con Max)**:
-  - **Motor** (`buscador_scores` en `app/schema.py`; `score_cache_get/set`,
-    `score_con_cache` con `cache: hit|miss`, `enriquecer_corpus` — procedencia
-    verificada y longevidad Wayback, todo local — en `app/buscador.py`;
-    `GET /score` y `GET /corpus` enriquecidos en `app/buscador_routes.py`):
-    commit `d00b4df`.
-  - **Tests** (`plataforma_educativa/tests/test_buscador_b3.py` — miss→hit,
-    caducidad por TTL, razones de feed/semilla, cero ocultación):
-    commit `a10ec75`.
-  - **UI** (🔍 El buscador de la ciudad en `templates/index.html` +
-    `static/app.js` — bandas ✅/🔎/❓, razones y "¿Por qué veo esto?" con capas
-    y motores caídos — + `static/style.css`; sintaxis JS verificada con
-    `node --check`): commit `14f3c1a`; suite plataforma **119/119**.
+- **Buscador educativo B2–B3 (4/9/2026, con Max; diseño $0 de GLM)**: esquema
+  `buscador_feeds` / `buscador_docs` / `buscador_docs_fts` con degradación a LIKE
+  (`4a1b898`); motor en `app/buscador.py` con **punto único de red**, RSS/Atom
+  solo stdlib, Wayback por CDX y **regla M15** (candidata → verificación →
+  siembra), corpus FTS5→LIKE integrado segundo; lectura pública, escritura solo
+  coordinador (`d10229b`, 13 pruebas sin red `8e622c2`, plataforma 112/112).
+  Score con **memoria de TTL** (`hit|miss`), procedencia verificada y longevidad
+  Wayback (`d00b4df`, tests `a10ec75`); UI de bandas ✅/🔎/❓ con «¿Por qué veo
+  esto?» (`14f3c1a`, plataforma 119/119).
 - **Buscador educativo — B5 Capas abiertas directas (4/9/2026, a petición de
   Max: buscar cualquier tema, no solo Maxocracia, sin docker)**: `engine_wikipedia`
   (referencia, URL canónica con tildes codificadas) + `engine_openalex`

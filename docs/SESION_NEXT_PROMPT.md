@@ -1,4 +1,4 @@
-# SESIÓN NEXT — Handoff de la jornada (última actualización: 09-09-2026, Concilio primigenio + DeepSeek)
+# SESIÓN NEXT — Handoff de la jornada (última actualización: 17-10-2026, cierre del bucle + DeepSeek)
 
 Documento de continuidad entre sesiones. Léelo al iniciar la próxima sesión
 antes de tocar código. Mantenlo actualizado al cerrar cada jornada.
@@ -36,6 +36,15 @@ antes de tocar código. Mantenlo actualizado al cerrar cada jornada.
 > clases de impacto automáticas en el manifest y F5 con integración de rama.
 > Patrón: RLM navega + director verifica + teoría decide; el canon no se delega
 > a una máquina; la evidencia tiene la última palabra.
+>
+> **17-10-2026 (DeepSeek + Max)**: cerrados los **10 ciclos** que llevaban
+> hasta 39 días sin decisión (11 registros en `aprendizaje.jsonl`) y ejecutadas
+> las **4 piezas** que sobrevivían de ellos —coherencia como puerta de CI,
+> ayuda emergente en `matching`, pantalla de repaso en la Ciudad, contrato de
+> cursor con prueba de conteo— más una **ronda de interpretación del canon**
+> que escucha lecturas y registra minorías sin tocar el canon. Plan para que
+> el Concilio lea el mundo (y qué es Jev de verdad):
+> `docs/architecture/concilio_que_lee_el_mundo.md`.
 
 ## 2. Briefing para el agente (opencode / DeepSeek)
 
@@ -83,10 +92,11 @@ antes de tocar código. Mantenlo actualizado al cerrar cada jornada.
 | **M15 La Biblioteca de la Ciudad** (30-08-2026, petición de Max: material educativo real, insertable, propio + enlaces al mundo; apariencia que provoque volver; progreso y notas compartidas voluntarias y retractables): tabla `materials` (guia markdown | enlace) + `users.share_progress` (opt-in default 0); **35 guías propias** (250-320 palabras, redactadas por agentes OpenRouter `:free` bajo plantilla + revisión y normalización del director; humanas: analogías de cocina/tienda/huerta/plaza, cero rankings, "la ciudad se ilumina…") + **35 enlaces a Wikipedia verificados** (HTTP 200 real, 30-08-2026); inserción por archivo: `materials/<slug>.md` + `sync_materials.py` (idempotente por `material_key`, reporta huérfanos, autocontenido); endpoints `GET /api/topics/<id>/materials`, `GET /api/materials/<id>`, `GET /api/community/lights` (muro SIN ranking — orden alfabético, solo lo publicado: T13), `POST /api/me/share-progress` (retracta al instante); UI: 📖 por lote/árbol (gueías primero, enlaces al fondo, búsquedas Khan/YouTube por título), lector mini-markdown seguro, 🎁 Ver mi material (M13), celebración con confeti (adiós `alert()`), interruptor de la luz | ✅ (72/72 plataforma +23 tests; 875/875 raíz; validador OK; 70 materiales vivos en la DB; commits `4351acb`/`28d41ff`/`1cdc8e7`/`567ee8c`) |
 | **M16 La categoría Ética** (30-08-2026, decisión de Max: enseñar la Maxocracia dejando la jerga propia PARA EL FINAL; categoría "Ética"; canon implícito puramente maxocrático; capítulos del libro como orden; estructura para traducciones): rama `etica` (orden 0 — los valores primero) con **12 temas** en el orden del libro (El dinero que nos manda → ¿Qué vale la pena? → La vida se cuenta y no se vende → El mínimo que todos merecen → Tu tiempo es tuyo → La palabra que obliga → Dar y recibir con medida → Lo que se hace, se ve → Decidir juntos y rectificar → Cuidar sin cronómetro → La casa grande → **El idioma de la ciudad** — puente final que nombra VHV/TVI/SDV/Maxo/MaxoContract/EIR/OEV, "ya lo entendías"); 12 guías de biblioteca + 36 preguntas de **situaciones concretas** (nunca doctrina) + 12 enlaces Wikipedia verificados; **estructura i18n desde ya** (`materials.idioma`, `users.idioma`, `material_key <slug>#<idioma>g<orden>`, archivos `<slug>.<idioma>.md`, `POST /api/me/idioma`, biblioteca por lengua); auditoría anti-jerga DETERMINISTA en los tests (regex sobre las 12 guías: cero términos propios fuera del puente, que sí los nombra) | ✅ (78/78 plataforma +6; 875/875 raíz; validador OK; 129 materiales vivos: 47 guías + 82 enlaces; commits `1b31803`/`a7f4192`/`7c82cbe`) |
 | **Endurecimiento de seguridad — fase inmediata** (02-09-2026, GLM bajo harness ZCode; metas dictadas por GLM web): auditoría de dependencias completa (`pip-audit` al repo + `scripts/security_audit.ps1`; PyJWT 2.10.1→2.13.0, Werkzeug→3.1.6, Flask-CORS→6.0.0, idna/requests/urllib3/dotenv al día; `next` 16.1.6→16.3.4 cierra 4 high + dev-deps → **0 vulnerabilidades npm**); **SECRET_KEY fail-closed en producción** (hallazgo: `run.py` forzaba clave hardcodeada con la que se firmaban JWTs e invitaciones — la escalera era comprable; ahora aborta `run.py` Y `create_app`); `FORCE_HTTPS=1` (redirige 308 por `X-Forwarded-Proto`; TLS en proxy inverso); CSP sin `ws://localhost:*` en producción; claves de test y fallback dev a 32+ bytes (PyJWT 2.13, RFC 7518 §3.2); 9 tests nuevos `tests/test_security_hardening.py` · plan canónico y roadmap 30-90 días: `docs/architecture/PLAN_ENDURECIMIENTO_SEGURIDAD.md` | ✅ (885/885 raíz; 78/78 plataforma; 8/8 puente; tsc + build limpios; validador OK 7443 archivos) |
-| Suite de tests | **885/885** (raíz, 02-09-2026) · **78/78** plataforma educativa · 8/8 puente · tsc limpio · validador conceptual OK |
+| Suite de tests | **raíz 17-10-2026**: 1221 pasaban + 2 corregidos (guardián de margen destilado, test de bandeja hermético) · **179/179** plataforma · tsc limpio · canon 20/20 |
 | **Buscador educativo B2–B8** (sesión con Max + Muse Spark; diseño $0 de GLM): corpus verificado (feeds, FTS5), score con TTL + UI de bandas, Wikipedia/hermanas/OpenAlex sin docker, orden canónico auditable, juez LLM nocturno (Jan→OpenRouter→nada) + parlamento de parámetros (cooldown 14 días), Lupa (Ojo Claro: guerra de ediciones + diff), biblioteca curada en 3 niveles (478 ítems, licencias, interruptor M15) · `scripts/verificar_puente.py` 7/7 en vivo · zg indexado (docs+raíz) + MCP | ✅ (plataforma **160/160**, buscador 79/79; verificado en `:5050`) · 🔴 escuela en prod corre B1 (redesplegar), federación espera 4 interruptores del hosting |
 | **Rama SDV-E — Reino Natural** (04-10-2026, DeepSeek): **el estándar primero, la contabilidad después**. Biblioteca `docs/theory/SDV-E/` (**26 documentos, ~38.000 líneas**): doctrina, unidad del sujeto, **no colonización del TA con mecanismo verificable**, Zona Libre, representación (7 campos de identidad), elenco de sensores, **fórmula** (7 filas con peso, Σ=1,000; piso **0,925**/07 · **0,680**/08 canónico; ISE + caudal y conectividad), **INV2-E**, 9 ecosistemas, transversales, **SDV-A**, flora/hongos y Procesos. 678 fuentes. Auditoría: biblioteca (8) + pesos (5) + enlaces. Entra al Concilio por el **índice navegable** (el corpus no da para 3,3 M) | ✅ estándar · 🔴 **nada en el motor**: `SDV_E`, `sdv_e_actual`, `is_natural`, `INV2-E`, bloque validador, identidad natural, contabilidad del crédito regenerativo, eje de regeneración en R, PIU y fuentes de datos |
 | **Corpus del Concilio sin recortes** (04-10-2026): `SESION_NEXT_PROMPT` (32.154>32.000) y `atribuciones_sinteticas` (60.141>56.000) se leían **truncadas** — el Concilio deliberaba sin el final del handoff ni las últimas atribuciones. Topes subidos (33k / 63k) y presupuesto global 195k→**211k** | ✅ reparado · ⚠️ **no es solución**: el registro crece por diseño; el arreglo de fondo es destilarlo o partir el corpus en capas |
+| **Cierre del bucle + el Concilio que lee el mundo** (17-10-2026, DeepSeek + Max): los **10 ciclos sin decisión** cerrados (11 aprendizajes; diagnóstico: 39 días de bucle abierto, 4 ideas repetidas ~30 veces, varias ya hechas) y las **4 piezas** que sobrevivían ejecutadas —puerta de coherencia en CI `8b4e00e`, ayuda emergente en `matching` `80ac230`, pantalla de repaso en la Ciudad `934f37a`, contrato de cursor + prueba de conteo `16458ed`— más la **ronda de interpretación del canon** (`517ff42`: escucha lecturas, registra minorías en `desacuerdos.jsonl`, no toca el canon) | ✅ · plan y Jev verificado en `docs/architecture/concilio_que_lee_el_mundo.md` |
 
 **Decisiones canónicas a respetar:**
 - **La teoría (libro) tiene prioridad**: T0-T15 son canónicos; T16=Minimizar Daño, T17=Reciprocidad
@@ -151,21 +161,26 @@ npx tsc --noEmit
    la comunidad traduce `materials/<slug>.<idioma>.md` y el director verifica
    (el tema 12 se re-explica, no se traduce literal); UI i18n (diccionario de
    etiquetas) luego. Doc: `ETICA_LENGUAJE_COMUN_CATEGORIA.md` §5.
-2. **Rondas de mantenimiento (anti-δ)** — Fase 2 de la Ciudad: lotes dominados se
-   marcan "requiere Ronda" tras N semanas sin tocar; repasar (las guías ya dan
-   material) devuelve el brillo. Teoría OEV §1.1 (la base nunca se gradúa).
-   Doc: `docs/architecture/GAMIFICACION_CIUDAD_APRENDIZAJE.md` §4.
+2. **El Concilio que lee el mundo** (`docs/architecture/concilio_que_lee_el_mundo.md`):
+   (a) **ojos** — resumen de cambios reales desde el ciclo anterior (git + suite),
+   ~20 líneas, no una copia del historial; (b) **cierre no opcional** — un ciclo
+   ejecutable sin decisión se registra solo como "no sabemos" a los N días;
+   (c) **ronda de interpretación** convocada por el ciclo (el comando ya existe:
+   `concilio.py interpretar`), con las divergencias alimentando la agenda;
+   (d) **portero** — clasificar propuestas en investigar / cambiar el Concilio /
+   cambiar instrucciones / nada; (e) **F3, la mano** — propuesta ratificada →
+   rama → tests → revisión del diff → decisión. Los pesos SOLO después.
 3. **Itinerarios** (misiones opcionales: rutas temáticas sugeridas — caminos a
    todas partes, ninguno obligatorio) y **cartografía compartida** (barrios
    iluminados por la comunidad sin revelar quién hizo qué — privacidad T13).
 4. **Federar de verdad en producción**: `SECRET_KEY` compartida real +
    `EDU_BRIDGE_SERVICE_TOKEN` + `EDU_BRIDGE_URL` en ambos nodos (README de la
    plataforma) — la demo usó valores de prueba.
-5. **Expandir el patrón "plaza hablable"** (`InfoTip`) al resto del repo:
-   `matching`, `vhv`, `micromax`, `contracts` (decisión de Max).
-6. **Hardening/performance** (candidatos): N+1 de `reply_count` en el foro (COUNT
-   GROUP BY + paginación por cursor); oráculos síncronos (120 s) → colas/async
-   cuando el parlamento vote de verdad.
+5. **Expandir la "plaza hablable"** (`InfoTip`): `matching` ✅ (17-10, 80ac230);
+   faltan `vhv`, `micromax` y `contracts` (decisión de Max).
+6. **Rendimiento**: el N+1 y el cursor del foro quedaron cerrados con contrato y
+   prueba de conteo (17-10, `16458ed`). Queda oráculos síncronos (120 s) →
+   colas/async cuando el parlamento vote de verdad.
 7. Mantener mapas y handoff al día (regla continua).
 8. **El Concilio se mejora a sí mismo (mandato del custodio, 09-09-2026)**:
    cada ciclo debe proponer, además de la misión votada, (a) **una mejora de
@@ -204,9 +219,10 @@ open), 3 violaciones INV1 sin alerta. TODO.md actualizado (Semana 9-12 parcial).
 
 > Regla de destilación (09-10-2026): la historia completa vive en git y NO se
 > copia en el handoff — `git log --oneline -20` la reproduce en vivo. Último
-> hito consolidado previo: M16 la categoría Ética + endurecimiento de seguridad
-> (02-09-2026, suite 885/885). El estado vivo está en §2 (tabla por área) y en
-> las jornadas al pie; lo operativo se ejecuta, no se resume.
+> hito consolidado: 17-10-2026, cierre del bucle del Concilio + 4 piezas + ronda
+> de interpretación (5 commits: `8b4e00e`, `80ac230`, `934f37a`, `16458ed`,
+> `517ff42`). El estado vivo está en §2 (tabla por área) y en las jornadas al
+> pie; lo operativo se ejecuta, no se resume.
 
 ---
 
@@ -222,5 +238,6 @@ línea abajo. Git guarda los hechos; esta capa guarda el estado.
 - [2026-10-09](historial/jornadas/2026-10-09.md) — destilación del corpus, hitos 1-6 (Muse Spark + Max)
 - [2026-10-13](historial/jornadas/2026-10-13.md) — Concilio a prueba de tormentas (MiMo + Max)
 - [2026-10-15](historial/jornadas/2026-10-15.md) — F5 visible, correo `notificar`, capas del handoff, backlog UX (MiMo + Max)
+- [2026-10-17](historial/jornadas/2026-10-17.md) — cierre del bucle, las 4 piezas y el Concilio que lee el mundo (DeepSeek + Max)
 
 **Mantenido por**: Max + el agente de la jornada (harness) · **Próxima actualización**: al cierre de la siguiente sesión

@@ -95,7 +95,23 @@ def test_invite_llega_a_bandeja_y_outbox(client):
 
 
 def test_reset_redacta_link_al_dueno(client, monkeypatch):
-    for var in ("SMTP_SERVER", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_PORT"):
+    # El remitente entiende DOS convenciones de nombres (SMTP_* y MAIL_*), así
+    # que un test hermético tiene que neutralizar las dos. En una máquina con
+    # MAIL_* puestas —como la de desarrollo— el correo se intentaba enviar de
+    # verdad, y el aviso dejaba de estar "omitido" por una razón equivocada.
+    for var in (
+        "SMTP_SERVER",
+        "SMTP_PORT",
+        "SMTP_USERNAME",
+        "SMTP_PASSWORD",
+        "MAIL_SERVER",
+        "MAIL_PORT",
+        "MAIL_USERNAME",
+        "MAIL_PASSWORD",
+        "MAIL_ENABLED",
+        "MAIL_USE_TLS",
+        "MAIL_USE_SSL",
+    ):
         monkeypatch.delenv(var, raising=False)
     admin = _login(client, "admin@example.test")
     resp = client.post("/auth/forgot", json={"email": "user@example.test"})
