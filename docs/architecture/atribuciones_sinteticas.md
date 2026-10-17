@@ -87,6 +87,7 @@ Regla del registro: **toda atribución aquí es verificable** — cada entrada c
 - (17/10) Cierre del bucle: 10 ciclos (8-9/9–15/10) sin decisión → 11 registros en `scratch/concilio/aprendizaje.jsonl`; diagnóstico del bucle abierto 39 días (4 ideas repetidas ~30 veces, varias ya hechas). Doc `docs/architecture/concilio_que_lee_el_mundo.md`: fuentes con fecha, y Jev verificado (pesos del modelo, no votos ponderados).
 - (17/10) Cinco piezas: coherencia como puerta de CI `8b4e00e`; ayuda emergente en matching `80ac230`; pantalla de repaso en la Ciudad `934f37a`; contrato de cursor + prueba de conteo `16458ed`; agenda que lee el repositorio `04c6f5e`.
 - (17/10) Ronda de interpretación `517ff42`: `maxocontracts/concilio/interpretacion.py` — escucha lecturas del canon, registra minorías en `desacuerdos.jsonl`, jamás lo escribe (7 tests). SDV-E indexado en zg (741 archivos, 100%).
+- (17/10) SDV-E en la escuela: 5 guías de calle en la rama Naturaleza, 2 enlaces verificados (HTTP 200) y canal `enlaces.json`; 35 guías duplicadas retiradas (129→94 materiales). `sync_materials.py`, `test_sdv_e_escuela.py`; plataforma 195/195.
 
 ### ox-alpha — "el bibliotecario de la coherencia"
 - **Auditoría de integridad del libro (22/8/2026)**: verificación determinista de enlaces

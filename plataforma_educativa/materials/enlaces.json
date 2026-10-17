@@ -1,0 +1,19 @@
+{
+  "_leeme": "Enlaces a la biblioteca del proyecto y al mundo, ya verificados. Regla M15: aquí solo entra lo que una persona comprobó con un HTTP real y anotó su fecha. El sincronizador no navega la red (sería lento y frágil en cada corrida): lee este archivo y siembra. Los enlaces se muestran en el lector de la biblioteca con su botón de abrir.",
+  "enlaces": [
+    {
+      "tema": "ecosistemas",
+      "titulo": "SDV-E — la biblioteca completa (índice)",
+      "url": "https://github.com/maxnelsonlopez/maxocracia-cero/blob/main/docs/theory/SDV-E/00_README_indice.md",
+      "verificado": "2026-10-17",
+      "orden": 60
+    },
+    {
+      "tema": "ecosistemas",
+      "titulo": "SDV-E — la doctrina, documento por documento",
+      "url": "https://github.com/maxnelsonlopez/maxocracia-cero/blob/main/docs/theory/SDV-E/01_Doctrina_SDV-E.md",
+      "verificado": "2026-10-17",
+      "orden": 61
+    }
+  ]
+}

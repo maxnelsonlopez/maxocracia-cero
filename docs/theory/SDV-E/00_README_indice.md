@@ -80,6 +80,14 @@ La contabilidad viene después.
 | [31 — Flora, hongos y microorganismos](31_Seres_vivos_no_animales.md) | **El hueco declarado**: el canon no ha decidido si estos seres tienen estándar propio. El documento expone las opciones y recomienda, marcado como propuesta no ratificada. |
 | [40 — Procesos](40_Procesos_creacion_actualizacion_gobernanza.md) | Creación, actualización cada 3-5 años y gobernanza del estándar: quién propone un umbral, quién lo verifica y cómo se retira uno que envejece. |
 
+**En la escuela.** El 17-10-2026 esta biblioteca entró a la Plataforma Educativa
+en lenguaje de calle: cinco guías de la rama Naturaleza —el río que necesita un
+piso, los humedales como riñones, el suelo vivo, quién puede hablar por el bosque,
+y el bosque que se quema para vender la tierra—. La jerga se nombra **una sola vez
+y al final del puente** (el mismo patrón de la categoría Ética), y las guías dicen
+sin adornos que esto es una propuesta, no una ley. Los enlaces a esta biblioteca se
+siembran con su fecha de verificación en `plataforma_educativa/materials/enlaces.json`.
+
 ---
 
 ## 3. La espina dorsal: siete dimensiones con peso
