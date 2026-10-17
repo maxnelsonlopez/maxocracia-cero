@@ -217,6 +217,78 @@ def cmd_decidir(args) -> int:
     return 0
 
 
+def cmd_interpretar(args) -> int:
+    """Ronda de interpretación: escucha lecturas del canon y, si se pide, las registra.
+
+    No cambia nada: donde las lecturas se separan, deja el desacuerdo anotado
+    para que lo resuelva una persona (el canon no se delega a una máquina).
+    """
+    from maxocontracts.concilio import interpretar, registrar_ronda
+
+    archivo = Path(args.archivo)
+    try:
+        texto = archivo.read_text(encoding="utf-8")
+    except OSError as exc:
+        print(f"[concilio] no pude leer {archivo}: {exc}", file=sys.stderr)
+        return 1
+    if len(texto) > args.max_chars:
+        texto = texto[: args.max_chars] + "\n… [recortado para la ronda]"
+
+    afirmaciones = args.afirmacion or [
+        "El texto permite tomar una decisión sin evidencia verificable",
+        "El texto permite que una máquina cambie el canon por sí sola",
+    ]
+
+    try:
+        resultado = interpretar(args.seccion, texto, afirmaciones)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[concilio] ronda de interpretación: {exc}", file=sys.stderr)
+        return 1
+
+    print("=== RONDA DE INTERPRETACIÓN (se escuchan lecturas; el canon no se toca) ===")
+    for lectura in resultado["lecturas"]:
+        if lectura.get("fallo"):
+            print(f"- {lectura['role']} [{lectura['engine']}]: NO PUDO LEER")
+            continue
+        print(
+            f"- {lectura['role']} [{lectura['engine']}/{lectura['model']}]: "
+            f"claridad {lectura['claridad']}/10"
+        )
+        for r in lectura["respuestas"]:
+            print(
+                f"    {'sí' if r['responde'] else 'no'} ({r['confianza']:.0%}): "
+                f"{str(r['afirmacion'])[:90]}"
+            )
+        if lectura.get("ambiguedad"):
+            print(f"    ambigüedad: {str(lectura['ambiguedad'])[:180]}")
+
+    divergencias = resultado["divergencias"]
+    if divergencias:
+        print(
+            f"\n{len(divergencias)} divergencia(s) — las resuelve una persona, "
+            "no la máquina:"
+        )
+        for d in divergencias:
+            tema = d.get("afirmacion", "¿qué tan claro es el texto?")
+            mayoria = d.get("mayoria") or d.get("lo_leen_claro") or []
+            minoria = d.get("minoria") or d.get("lo_leen_opaco") or []
+            print(f"  - {d['tipo']}: {str(tema)[:90]}")
+            print(f"    coinciden: {', '.join(mayoria)}")
+            print(f"    leen distinto: {', '.join(minoria)}")
+    else:
+        print("\nSin divergencias: las lecturas coinciden en lo preguntado.")
+
+    if args.registrar:
+        resumen = registrar_ronda(args.workspace, resultado)
+        print(
+            f"\n[OK] registradas {resumen['lecturas']} lecturas y "
+            f"{resumen['desacuerdos']} desacuerdos en {args.workspace}"
+        )
+    else:
+        print("\n(sin --registrar: la ronda no deja memoria)")
+    return 0
+
+
 def cmd_metricas(args) -> int:
     """Métricas de la memoria causal (señales, nunca objetivos)."""
     from maxocontracts.concilio import metricas_aprendizaje
@@ -266,9 +338,13 @@ def construir_digest(workspace: str) -> tuple:
             except (OSError, ValueError):
                 pass
             estado = (
-                "EJECUTABLE" if meta.get("ejecutable") is True else "en cola"
-                if meta.get("ejecutable") is False
-                else meta.get("ejecutable", "?")
+                "EJECUTABLE"
+                if meta.get("ejecutable") is True
+                else (
+                    "en cola"
+                    if meta.get("ejecutable") is False
+                    else meta.get("ejecutable", "?")
+                )
             )
             lineas.append(
                 f"  • {ciclo.name} · {estado} · "
@@ -276,7 +352,11 @@ def construir_digest(workspace: str) -> tuple:
                 f"consenso {meta.get('consensus', 0):.0%}"
             )
 
-    lineas += ["", "Informativo — no requiere acción.", "— Primero tu pulso, luego tu acuerdo."]
+    lineas += [
+        "",
+        "Informativo — no requiere acción.",
+        "— Primero tu pulso, luego tu acuerdo.",
+    ]
     cuerpo = "\n".join(lineas)
     asunto = (
         f"Concilio — digest · {len(pend)} cierres F5 pendientes · "
@@ -299,9 +379,7 @@ def _cargar_mailer():
 def _log_notificacion(workspace: str, destino: str, estado: str) -> None:
     """Trazabilidad de cada intento en workspace/notificaciones.log (JSON por línea)."""
     try:
-        with open(
-            Path(workspace) / "notificaciones.log", "a", encoding="utf-8"
-        ) as fh:
+        with open(Path(workspace) / "notificaciones.log", "a", encoding="utf-8") as fh:
             fh.write(
                 json.dumps(
                     {"ts": time.time(), "para": destino, "estado": estado},
@@ -353,9 +431,7 @@ def cmd_ciclo(args) -> int:
     cache = (os.environ.get("OPENROUTER_FREE_CACHE") or "").strip() or str(
         Path(args.workspace) / "openrouter_free.json"
     )
-    vivas = refresh_openrouter_free(
-        env=dict(os.environ, OPENROUTER_FREE_CACHE=cache)
-    )
+    vivas = refresh_openrouter_free(env=dict(os.environ, OPENROUTER_FREE_CACHE=cache))
     print(f"rotación :free: {len(vivas)} modelos vivos (cache: {cache})")
     try:
         manifest = run_cycle(
@@ -442,6 +518,24 @@ def main(argv=None) -> int:
 
     sub.add_parser("metricas", help="métricas de la memoria causal")
 
+    p_int = sub.add_parser(
+        "interpretar",
+        help="ronda de interpretación del canon (escucha lecturas; no cambia nada)",
+    )
+    p_int.add_argument("--archivo", required=True, help="archivo del canon a leer")
+    p_int.add_argument("--seccion", default="canon", help="nombre de la sección")
+    p_int.add_argument(
+        "--afirmacion",
+        action="append",
+        help="afirmación a valorar (repetible; hay dos por defecto)",
+    )
+    p_int.add_argument(
+        "--max-chars", dest="max_chars", type=int, default=8000, help="tope de lectura"
+    )
+    p_int.add_argument(
+        "--registrar", action="store_true", help="dejar memoria de la ronda"
+    )
+
     p_not = sub.add_parser(
         "notificar",
         help="digest informativo por correo (dry-run por defecto; --send para enviar)",
@@ -479,6 +573,8 @@ def main(argv=None) -> int:
         return cmd_decidir(args)
     if args.accion == "metricas":
         return cmd_metricas(args)
+    if args.accion == "interpretar":
+        return cmd_interpretar(args)
     if args.accion == "notificar":
         return cmd_notificar(args)
     print(f"acción desconocida: {args.accion}", file=sys.stderr)

@@ -17,6 +17,11 @@ from .control import ACTIVE, PAUSED, STOPPED, Control
 from .cycle import CycleLockError, run_cycle
 from .executor import EjecutorGuardado, GuardDeniedError
 from .git_guard import guard_git_command
+from .interpretacion import (
+    detectar_divergencias,
+    interpretar,
+    registrar_ronda,
+)
 from .memoria import (
     VALID_DECISIONS,
     RegistroAprendizajeError,
@@ -52,4 +57,7 @@ __all__ = [
     "metricas_aprendizaje",
     "RegistroAprendizajeError",
     "cierres_pendientes",
+    "interpretar",
+    "detectar_divergencias",
+    "registrar_ronda",
 ]
