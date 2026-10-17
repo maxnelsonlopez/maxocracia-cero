@@ -17,6 +17,8 @@ registro es la cápsula de memoria que el SDV-S exige (dimensión I, peso 0.30:
 """
 
 import re
+import subprocess
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Tuple
@@ -155,9 +157,7 @@ def _leer_ledger(root_path: Path, max_chars: int) -> str:
     fin = text.find("\n### ", inicio + 10)
     seccion = text[inicio : fin if fin != -1 else inicio + 8_000]
     lineas = [
-        ln
-        for ln in seccion.splitlines()
-        if ln.startswith(">") or _FICHA_RE.match(ln)
+        ln for ln in seccion.splitlines() if ln.startswith(">") or _FICHA_RE.match(ln)
     ]
     if not lineas:
         return ""
@@ -260,7 +260,9 @@ def ensamblar_capas(
             else:
                 cuerpo = read_agenda(str(root_path), workspace=workspace)
                 if len(cuerpo) > min(tope, budget - used):
-                    cuerpo = cuerpo[: min(tope, budget - used)] + "\n… [agenda recortada]"
+                    cuerpo = (
+                        cuerpo[: min(tope, budget - used)] + "\n… [agenda recortada]"
+                    )
             _servir(ruta, capa, cuerpo)
         tope_axiomas = dict(CANON_FILES).get("maxocontracts/core/axioms.py", 30_000)
         if used >= budget:
@@ -359,9 +361,7 @@ def _leer_axiomas_resumen(root_path: Path, max_chars: int) -> str:
     return body
 
 
-def paquete_para_oraculo(
-    root: str = "", max_chars: int = 8_000
-) -> Dict[str, object]:
+def paquete_para_oraculo(root: str = "", max_chars: int = 8_000) -> Dict[str, object]:
     """C0+C1 acotado para oráculos de app, con manifiesto. Best-effort.
 
     Orden de prioridad real: ledger (linaje) → catálogo de axiomas (reglas)
@@ -409,7 +409,9 @@ def paquete_para_oraculo(
         }
 
 
-def con_anexo_canonico(messages: List[Dict[str, str]], root: str = "") -> List[Dict[str, str]]:
+def con_anexo_canonico(
+    messages: List[Dict[str, str]], root: str = ""
+) -> List[Dict[str, str]]:
     """Inserta el anexo tras el system inicial. Respeta ORACLE_CANON_PACK=0.
 
     Best-effort: si el paquete falla, devuelve los mensajes intactos (el
@@ -493,35 +495,107 @@ def fuentes_recortadas(root: str) -> List[EstadoArchivo]:
     return [estado for estado in auditar_corpus(root) if estado.recortado]
 
 
+def estado_del_repositorio(root: str, commits: int = 20, timeout: int = 10) -> str:
+    """Lo que cambió de verdad en el repositorio: los últimos asuntos de commit.
+
+    Los ojos del Concilio (17-10-2026). Durante 39 días propuso cosas ya hechas
+    porque su agenda era un documento escrito a mano y su memoria estaba
+    congelada: leían una *descripción* del repositorio, no el repositorio. Esto
+    son unas veinte líneas —no una copia del historial— para que sepa qué se
+    hizo antes de proponer qué hacer.
+
+    Nunca falla: si no hay git, no es un repositorio o tarda demasiado, devuelve
+    cadena vacía y la agenda sigue con las demás fuentes.
+    """
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(root), "log", f"-{int(commits)}", "--pretty=%h %s"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    if proc.returncode != 0:
+        return ""
+    lineas = [linea.strip() for linea in proc.stdout.splitlines() if linea.strip()]
+    if not lineas:
+        return ""
+    return (
+        "## El repositorio tal como está (fuente fresca: nadie te la cuenta)\n"
+        "Esto es lo último que se hizo de verdad. Si tu propuesta ya aparece "
+        "aquí, no la repitas: propón el paso siguiente.\n"
+        + "\n".join(f"- {linea}" for linea in lineas)
+    )
+
+
+def _edad_de_un_archivo(path: Path) -> str:
+    """Cuántos días tiene una fuente escrita a mano, y si ya toca desconfiar."""
+    try:
+        dias = max(0, int((time.time() - path.stat().st_mtime) // 86400))
+    except OSError:
+        return "de fecha desconocida"
+    if dias == 0:
+        return "de hoy"
+    if dias == 1:
+        return "de ayer"
+    if dias <= 7:
+        return f"de hace {dias} días"
+    return f"de hace {dias} días — PUEDE ESTAR RANCIO"
+
+
+def _pendientes_del_handoff(path: Path, max_chars: int) -> str:
+    """La sección «Pendientes priorizados» del documento de continuidad."""
+    try:
+        texto = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return ""
+    marca = "## 4. Pendientes priorizados"
+    idx = texto.find(marca)
+    if idx == -1:
+        return ""
+    seccion = texto[idx:]
+    for siguiente in ("\n## 5.", "\n## ", "\n---"):
+        fin = seccion.find(siguiente, len(marca))
+        if fin != -1:
+            seccion = seccion[:fin]
+            break
+    if len(seccion) > max_chars:
+        seccion = seccion[:max_chars] + "\n… [recortado]"
+    return seccion
+
+
 def read_agenda(
     root: str, workspace: str = "scratch/concilio", max_chars: int = 12_000
 ) -> str:
-    """Agenda del Concilio: pendientes del handoff + aprendizajes previos.
+    """Agenda del Concilio: tres fuentes, cada una con su fecha.
 
-    El bucle de aprendizaje (Aster §7): el próximo F2 lee lo que los ciclos
-    anteriores aprendieron — "optimizar A no produjo mejora" se vuelve regla
-    explícita para no repetir A y probar B. Los aprendizajes viven en
-    `scratch/concilio/aprendizaje.jsonl` (memoria causal).
+    Regla (17-10-2026): **ninguna fuente es obligatoria**. La estructura vive en
+    el formato —cada bloque dice de cuándo es y cuánto fiarle— y la flexibilidad
+    en el contenido: el Concilio puede trabajar con dos de tres.
+
+    1. **El repositorio** — qué se hizo de verdad (siempre fresco).
+    2. **El documento de continuidad** — el criterio humano, con su edad.
+    3. **La memoria propia** — aprendizajes, objeciones y, si existe, el
+       destilado (el bucle causal de Aster §7: «esto ya se intentó y no
+       funcionó» se vuelve regla para probar otra cosa).
     """
+    bloques: List[str] = []
+
+    estado = estado_del_repositorio(root)
+    if estado:
+        bloques.append(estado)
+
     path = Path(root) / "docs" / "SESION_NEXT_PROMPT.md"
-    try:
-        text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return ""
-    marker = "## 4. Pendientes priorizados"
-    idx = text.find(marker)
-    if idx == -1:
-        section = ""
-    else:
-        section = text[idx:]
-        # la sección termina en el siguiente "## " de nivel 2
-        for next_marker in ("\n## 5.", "\n## ", "\n---"):
-            end = section.find(next_marker, len(marker))
-            if end != -1:
-                section = section[:end]
-                break
-        if len(section) > max_chars:
-            section = section[:max_chars] + "\n… [recortado]"
+    pendientes = _pendientes_del_handoff(path, max_chars)
+    if pendientes:
+        bloques.append(
+            f"## Pendientes escritos a mano ({_edad_de_un_archivo(path)})\n"
+            + pendientes
+        )
 
     # Memoria causal: destilado fresco primero (digestión completa); la ventana
     # heredada (últimos 5) solo cuando no hay destilado o está rancio.
@@ -533,11 +607,11 @@ def read_agenda(
 
     destilado = leer_memoria_destilada(workspace)
     if destilado:
-        section += (
-            "\n\n## Memoria destilada del Concilio (digestión completa; "
+        bloques.append(
+            "## Memoria destilada del Concilio (digestión completa; "
             "la ventana queda jubilada):\n" + destilado
         )
-        return section
+        return "\n\n".join(bloques)
 
     # Ventana heredada: lo aprendido en ciclos anteriores (hipótesis → resultado).
     aprendizajes = leer_aprendizajes(workspace, n=5)
@@ -561,8 +635,8 @@ def read_agenda(
         for i, a in enumerate(aprendizajes)
     )
     if bloque:
-        section += (
-            "\n\n## Memoria del Concilio (NO repitas lo ya aprendido; "
+        bloques.append(
+            "## Memoria del Concilio (NO repitas lo ya aprendido; "
             "constrúyelo):\n" + bloque
         )
 
@@ -587,8 +661,8 @@ def read_agenda(
         for i, a in enumerate(desacuerdos)
     )
     if bloque_d:
-        section += (
-            "\n\n## Objeciones históricas (CUIDADO: no re-proponer sin evidencia "
+        bloques.append(
+            "## Objeciones históricas (CUIDADO: no re-proponer sin evidencia "
             "nueva):\n" + bloque_d
         )
-    return section
+    return "\n\n".join(bloques)
