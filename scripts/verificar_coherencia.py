@@ -13,10 +13,26 @@ el validador conceptual + sus tests, que es la coherencia axiomática en sí).
 
 import argparse
 import subprocess
+import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-PY = REPO / ".venv" / "Scripts" / "python.exe"
+
+
+def interprete(repo: Path = REPO) -> str:
+    """Intérprete de Python a usar: el del entorno virtual si existe, el actual si no.
+
+    Lección del 17-10-2026: `.venv/Scripts/python.exe` es una ruta solo de
+    Windows. En la integración continua (GNU/Linux) no existe, así que el
+    comando entero fallaba por el intérprete y no por la coherencia — un fallo
+    disfrazado de veredicto. Preferir el que ya está corriendo hace que el
+    mismo comando sirva en los dos mundos.
+    """
+    venv = Path(repo) / ".venv" / "Scripts" / "python.exe"
+    return str(venv) if venv.exists() else sys.executable
+
+
+PY = interprete()
 
 
 def _run(cmd, timeout=1800):
@@ -33,24 +49,25 @@ def _resumen(out: str, err: str) -> str:
 
 def checks_incluir(con_suite: bool):
     """Lista de comprobaciones (orden de importancia axiomática)."""
+    py = interprete()
     return [
         (
             "Integridad del corpus (¿el Concilio lee todo lo que dice leer?)",
-            [str(PY), "scripts/auditar_canon.py"],
+            [py, "scripts/auditar_canon.py"],
         ),
         (
             "Validador conceptual (axiomas en todo el repo)",
-            [str(PY), "scripts/validador_conceptual.py"],
+            [py, "scripts/validador_conceptual.py"],
         ),
         (
             "Tests del validador",
-            [str(PY), "-m", "pytest", "tests/test_validador_conceptual.py", "-q"],
+            [py, "-m", "pytest", "tests/test_validador_conceptual.py", "-q"],
         ),
     ] + (
         [
             (
                 "Suite completa de pytest",
-                [str(PY), "-m", "pytest", "-q"],
+                [py, "-m", "pytest", "-q"],
             )
         ]
         if con_suite

@@ -1,4 +1,4 @@
-﻿name: CI/CD Pipeline
+name: CI/CD Pipeline
 
 on:
   push:
@@ -31,6 +31,10 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
         pip install -r requirements-dev.txt
+
+    - name: Verificar que la teoría y el código digan lo mismo
+      run: |
+        python scripts/verificar_coherencia.py
 
     - name: Run tests with coverage
       run: |
