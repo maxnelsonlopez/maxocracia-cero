@@ -983,6 +983,7 @@ export default function PlazaDeApoyoPage() {
             <div className="flex items-center gap-2 mb-2">
               <Activity className="w-5 h-5 text-emerald-400" />
               <h2 className="text-xl font-bold uppercase tracking-wider text-slate-300">Muro de Necesidades Colectivas</h2>
+              <InfoTip text="Las necesidades de la comunidad que llevan más tiempo sin respuesta. Cuando alguien lleva mucho esperando, su tarjeta aparece marcada: no es una queja contra nadie, es una invitación a mirar." />
             </div>
 
             {urgentNeeds.length === 0 ? (
@@ -1147,8 +1148,9 @@ export default function PlazaDeApoyoPage() {
                   <div key={idx} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs sm:text-sm">
                       <span className="font-semibold text-slate-200">{gap.dimension_label}</span>
-                      <span className={`font-black ${getSeverityTextColor(gap.gap_severity)}`}>
-                        Ratio: {gap.coverage_ratio >= 99 ? "1.00" : gap.coverage_ratio.toFixed(2)}
+                      <span className={`font-black flex items-center gap-1 ${getSeverityTextColor(gap.gap_severity)}`}>
+                        Cobertura: {gap.coverage_ratio >= 99 ? "1.00" : gap.coverage_ratio.toFixed(2)}
+                        <InfoTip text="Cuánta ayuda hay disponible por cada persona que la necesita en esta dimensión de la vida. 1.00 quiere decir que hay al menos una oferta por cada necesidad; por debajo de 1, alguien no alcanza a quedar cubierto." />
                       </span>
                     </div>
                     <div className="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800/30">
@@ -1172,7 +1174,8 @@ export default function PlazaDeApoyoPage() {
         <div className="space-y-6">
           <div className="flex items-center gap-2">
             <Users className="w-5 h-5 text-emerald-400" />
-            <h2 className="text-xl font-bold uppercase tracking-wider text-slate-300">Mis Conexiones P2P Directas</h2>
+            <h2 className="text-xl font-bold uppercase tracking-wider text-slate-300">Mis Conexiones de Persona a Persona</h2>
+            <InfoTip text="De persona a persona, sin intermediarios ni algoritmos que decidan por ti: aquí solo ves a quién podrías ayudar y quién podría ayudarte, según lo que cada quien declaró necesitar y ofrecer." />
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
