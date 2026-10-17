@@ -114,7 +114,9 @@ ni cierre no se perfecciona: se autoengaña más rápido.
 
 ## 5. Qué falta, en orden
 
-1. **Ojos** — resumen de cambios reales desde el ciclo anterior. *(pendiente)*
+1. **Ojos** — resumen de cambios reales desde el ciclo anterior. *Hecho el
+   17-10-2026* (`canon.estado_del_repositorio`): la agenda abre con los últimos
+   veinte asuntos de commit, y cada fuente declara su edad.
 2. **Cierre no opcional** — si un ciclo ejecutable pasa varios días sin
    decisión, se registra solo como «no sabemos» con su evidencia. *(pendiente)*
 3. **Ronda de interpretación dentro del ciclo** — el comando ya existe
