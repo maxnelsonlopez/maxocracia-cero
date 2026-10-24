@@ -36,13 +36,13 @@ def _preparar(tmp_path, monkeypatch, returncode=0):
     return ws, llamadas
 
 
-def test_tras_un_ciclo_ok_avisa_solo_si_importa(tmp_path, monkeypatch):
+def test_tras_un_ciclo_ok_el_digest_sale(tmp_path, monkeypatch):
     ws, llamadas = _preparar(tmp_path, monkeypatch)
     assert auto.main() == 0
     assert any("ciclo" in cmd for cmd in llamadas)
     avisos = [cmd for cmd in llamadas if "notificar" in cmd]
     assert avisos, "el arranque debe disparar el aviso"
-    assert "--send" in avisos[0] and "--si-importante" in avisos[0]
+    assert "--dry-run" not in avisos[0], "el digest sale de verdad, no en simulación"
 
 
 def test_un_ciclo_fallido_no_avisa(tmp_path, monkeypatch):

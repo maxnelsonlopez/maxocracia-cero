@@ -40,6 +40,7 @@ from .memoria import (
     sintetizar_memoria,
 )
 from .propuestas import deduplicar, normalizar, son_iguales
+from .reflexion import reflexionar
 from .verificacion import evidencia_determinista
 
 __all__ = [
@@ -72,6 +73,7 @@ __all__ = [
     "son_iguales",
     "evaluar_importancia",
     "LIMITE_DIAS_DECISION",
+    "reflexionar",
     "interpretar",
     "detectar_divergencias",
     "registrar_ronda",

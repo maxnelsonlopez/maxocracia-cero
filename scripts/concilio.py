@@ -33,6 +33,7 @@ from maxocontracts.concilio import (  # noqa: E402
     cierres_automaticos,
     cierres_pendientes,
     evaluar_importancia,
+    reflexionar,
     run_cycle,
 )
 
@@ -410,51 +411,69 @@ def _log_notificacion(workspace: str, destino: str, estado: str) -> None:
         pass
 
 
-def cmd_notificar(args) -> int:
-    """Digest del custodio: dry-run por defecto, --send para enviar.
-
-    Sin `CONCILIO_NOTIFY_TO`, el custodio se escribe a sí mismo (el remitente
-    configurado): avisar no debe depender de recordar una variable más.
-    """
+def _destino_correo(explicito: str = "") -> str:
+    """Destinatario: explícito → CONCILIO_NOTIFY_TO → remitente configurado."""
     import os
 
-    asunto, cuerpo = construir_digest(args.workspace)
-    destino = (
-        args.para
+    return (
+        explicito
         or os.environ.get("CONCILIO_NOTIFY_TO")
         or os.environ.get("MAIL_DEFAULT_SENDER")
         or os.environ.get("MAIL_USERNAME")
         or ""
     ).strip()
-    if getattr(args, "si_importante", False):
-        aviso = evaluar_importancia(args.workspace)
-        if not aviso["importante"]:
-            print("[notificar] nada urgente: no se envía (--si-importante)")
-            _log_notificacion(
-                args.workspace, destino or "(sin destino)", "skipped_no_importante"
-            )
-            return 0
-    if not args.send:
-        print(cuerpo)
-        print("\n[dry-run] no se envió. Usa --send para enviarlo por correo.")
-        _log_notificacion(args.workspace, destino or "(sin destino)", "dry_run")
-        return 0
+
+
+def _enviar_correo(workspace: str, asunto: str, cuerpo: str, destino: str = "") -> int:
+    """Envía y deja rastro. 0 enviado · 1 falló · 2 sin destino."""
+    destino = _destino_correo(destino)
     if not destino:
         print(
-            "[notificar] sin destinatario: pasa --para o define "
-            "CONCILIO_NOTIFY_TO en el .env",
+            "[correo] sin destinatario: define CONCILIO_NOTIFY_TO o MAIL_USERNAME",
             file=sys.stderr,
         )
-        _log_notificacion(args.workspace, "(sin destino)", "skipped")
+        _log_notificacion(workspace, "(sin destino)", "skipped")
         return 2
-    mailer = _cargar_mailer()
-    ok = mailer.send_email(destino, asunto, cuerpo)
-    _log_notificacion(args.workspace, destino, "sent" if ok else "failed")
+    ok = _cargar_mailer().send_email(destino, asunto, cuerpo)
+    _log_notificacion(workspace, destino, "sent" if ok else "failed")
     if not ok:
-        print("[notificar] failed (¿MAIL_ENABLED/SMTP en .env?)", file=sys.stderr)
+        print("[correo] failed (¿MAIL_ENABLED/SMTP en .env?)", file=sys.stderr)
         return 1
-    print(f"[OK] digest enviado → {destino}")
+    print(f"[OK] correo enviado → {destino}")
     return 0
+
+
+def cmd_notificar(args) -> int:
+    """Digest del custodio. Por defecto ENVÍA; --dry-run solo lo imprime.
+
+    Modo con `CONCILIO_NOTIFICAR`: `siempre` (default), `importante` (solo si
+    hay algo que decidir) o `nunca`. Sin `CONCILIO_NOTIFY_TO`, el custodio se
+    escribe a sí mismo (el remitente configurado): avisar no debe depender de
+    recordar una variable más.
+    """
+    import os
+
+    modo = (os.environ.get("CONCILIO_NOTIFICAR") or "siempre").strip().lower()
+    if modo == "nunca":
+        print("[notificar] modo nunca: no se envía")
+        return 0
+    asunto, cuerpo = construir_digest(args.workspace)
+    destino = _destino_correo(args.para)
+    solo_importante = (
+        bool(getattr(args, "si_importante", False)) or modo == "importante"
+    )
+    if solo_importante and not evaluar_importancia(args.workspace)["importante"]:
+        print("[notificar] nada urgente: no se envía (modo importante)")
+        _log_notificacion(
+            args.workspace, destino or "(sin destino)", "skipped_no_importante"
+        )
+        return 0
+    if args.dry_run:
+        print(cuerpo)
+        print("\n[dry-run] no se envió. Quita --dry-run para enviarlo.")
+        _log_notificacion(args.workspace, destino or "(sin destino)", "dry_run")
+        return 0
+    return _enviar_correo(args.workspace, asunto, cuerpo, args.para)
 
 
 def cmd_cerrar_vencidos(args) -> int:
@@ -475,6 +494,33 @@ def cmd_cerrar_vencidos(args) -> int:
             f"[OK] {len(vencidos)} ciclo(s) cerrados como «no sabemos» (queue); "
             "memoria destilada"
         )
+    return 0
+
+
+def cmd_reflexionar(args) -> int:
+    """Documento de reflexión del Concilio sobre un tema (y correo opcional)."""
+    try:
+        res = reflexionar(
+            root=args.root,
+            workspace=args.workspace,
+            tema=args.tema,
+            contexto_archivos=args.contexto or (),
+            max_oraculos=args.oraculos,
+            sintetizar=not args.sin_sintesis,
+        )
+    except Exception as exc:  # noqa: BLE001 — una ronda fallida no rompe el CLI
+        print(f"[concilio] reflexión: {exc}", file=sys.stderr)
+        return 1
+    print(f"documento : {res['documento']} ({res['caracteres']} caracteres)")
+    print(f"manifiesto: {res['manifiesto']}")
+    for firma in res["firmas"]:
+        print(f"  • {firma['role']}: {firma['engine']}/{firma['model']}")
+    if res["abstenciones"]:
+        print(f"abstenciones: {len(res['abstenciones'])}")
+    if args.enviar:
+        texto = Path(res["documento"]).read_text(encoding="utf-8")
+        asunto = f"Concilio — reflexión: {args.tema[:80]}"
+        return _enviar_correo(args.workspace, asunto, texto)
     return 0
 
 
@@ -596,9 +642,14 @@ def main(argv=None) -> int:
 
     p_not = sub.add_parser(
         "notificar",
-        help="digest informativo por correo (dry-run por defecto; --send para enviar)",
+        help="digest por correo (envía por defecto; --dry-run solo lo imprime)",
     )
-    p_not.add_argument("--send", action="store_true", help="enviarlo de verdad")
+    p_not.add_argument(
+        "--dry-run", dest="dry_run", action="store_true", help="imprimir sin enviar"
+    )
+    p_not.add_argument(
+        "--send", action="store_true", help="compatibilidad: enviar ya es el default"
+    )
     p_not.add_argument(
         "--si-importante",
         dest="si_importante",
@@ -608,6 +659,25 @@ def main(argv=None) -> int:
     p_not.add_argument(
         "--para", default="", help="destinatario (default: CONCILIO_NOTIFY_TO del .env)"
     )
+
+    p_ref = sub.add_parser(
+        "reflexionar",
+        help="documento de reflexión del Concilio sobre un tema (no vota, no decide)",
+    )
+    p_ref.add_argument("--tema", required=True, help="tema de la reflexión")
+    p_ref.add_argument(
+        "--contexto",
+        action="append",
+        help="archivo del repo a incluir en el contexto (repetible)",
+    )
+    p_ref.add_argument("--oraculos", type=int, default=3)
+    p_ref.add_argument(
+        "--sin-sintesis", dest="sin_sintesis", action="store_true", help="sin síntesis"
+    )
+    p_ref.add_argument(
+        "--enviar", action="store_true", help="enviar el documento por correo"
+    )
+    p_ref.add_argument("--root", default=".")
 
     p_cer = sub.add_parser(
         "cerrar-vencidos",
@@ -652,6 +722,8 @@ def main(argv=None) -> int:
         return cmd_notificar(args)
     if args.accion == "cerrar-vencidos":
         return cmd_cerrar_vencidos(args)
+    if args.accion == "reflexionar":
+        return cmd_reflexionar(args)
     print(f"acción desconocida: {args.accion}", file=sys.stderr)
     return 2
 

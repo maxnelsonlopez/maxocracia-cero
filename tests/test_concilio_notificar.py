@@ -72,13 +72,38 @@ def test_notificar_dry_run_no_toca_el_correo(tmp_path, capsys, monkeypatch):
         raise AssertionError("el dry-run no debe cargar el mailer")
 
     monkeypatch.setattr(cli, "_cargar_mailer", _no_cargar)
-    rc = cli.main(["--workspace", str(ws), "notificar"])
+    rc = cli.main(["--workspace", str(ws), "notificar", "--dry-run"])
     assert rc == 0
     out = capsys.readouterr().out
     assert "Cierres F5 pendientes: 1" in out
     assert "[dry-run]" in out
     log = (ws / "notificaciones.log").read_text(encoding="utf-8")
     assert '"estado": "dry_run"' in log
+
+
+def test_notificar_envia_por_defecto(tmp_path, monkeypatch):
+    """El correo está activo por defecto: sin flags, el digest sale."""
+    ws = tmp_path
+    _sembrar(ws)
+    envios = []
+    monkeypatch.setattr(cli, "_cargar_mailer", lambda: _mailer_falso(envios))
+    monkeypatch.setenv("CONCILIO_NOTIFY_TO", "max@prueba.test")
+    monkeypatch.delenv("CONCILIO_NOTIFICAR", raising=False)
+    rc = cli.main(["--workspace", str(ws), "notificar"])
+    assert rc == 0
+    assert envios, "el digest debe salir sin pedir --send"
+
+
+def test_el_modo_nunca_apaga_el_correo(tmp_path, monkeypatch):
+    ws = tmp_path
+    _sembrar(ws)
+    monkeypatch.setenv("CONCILIO_NOTIFICAR", "nunca")
+
+    def _no_cargar():
+        raise AssertionError("modo nunca no debe cargar el mailer")
+
+    monkeypatch.setattr(cli, "_cargar_mailer", _no_cargar)
+    assert cli.main(["--workspace", str(ws), "notificar"]) == 0
 
 
 def test_notificar_send_envia_al_destino(tmp_path, capsys, monkeypatch):
