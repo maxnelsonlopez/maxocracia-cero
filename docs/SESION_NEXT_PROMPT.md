@@ -190,6 +190,13 @@ npx tsc --noEmit
    prueba de conteo (17-10, `16458ed`). Queda oráculos síncronos (120 s) →
    colas/async cuando el parlamento vote de verdad.
 7. Mantener mapas y handoff al día (regla continua).
+7b. **Rondas de reflexión** (24-10, `concilio.py reflexionar`): el Concilio
+   escribe documentos con firma T13 cuando el tema no cabe en la agenda.
+   Entregables del 24-10 en `docs/reflexiones/2026-10-24/`: nivel 0 organelar
+   (propuesta, sin tocar el canon) y ética de simulaciones (protocolo
+   propuesto). Decisión pendiente: nota heurística en Cap. 1 vs cuaderno
+   aparte; y protocolo de una página para simulaciones. El correo quedó activo
+   por defecto (`CONCILIO_NOTIFICAR=siempre|importante|nunca`).
 8. **El Concilio se mejora a sí mismo (mandato del custodio, 09-09-2026)**:
    cada ciclo debe proponer, además de la misión votada, (a) **una mejora de
    herramientas/técnicas/know-how del propio Concilio** — navegación del canon,
@@ -248,5 +255,6 @@ línea abajo. Git guarda los hechos; esta capa guarda el estado.
 - [2026-10-15](historial/jornadas/2026-10-15.md) — F5 visible, correo `notificar`, capas del handoff, backlog UX (MiMo + Max)
 - [2026-10-17](historial/jornadas/2026-10-17.md) — cierre del bucle, las 4 piezas y el Concilio que lee el mundo (DeepSeek + Max)
 - [2026-10-23](historial/jornadas/2026-10-23.md) — el bucle se cierra solo, el correo avisa solo (DeepSeek + Max)
+- [2026-10-24](historial/jornadas/2026-10-24.md) — el Concilio escribe reflexiones, el correo se abre (DeepSeek + Max)
 
 **Mantenido por**: Max + el agente de la jornada (harness) · **Próxima actualización**: al cierre de la siguiente sesión
