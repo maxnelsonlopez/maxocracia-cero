@@ -100,7 +100,10 @@ def test_notificar_send_envia_al_destino(tmp_path, capsys, monkeypatch):
 def test_notificar_send_sin_destino_no_envia(tmp_path, capsys, monkeypatch):
     ws = tmp_path
     _sembrar(ws)
+    # Sin ninguna de las tres: ni destino explícito, ni remitente configurado.
     monkeypatch.delenv("CONCILIO_NOTIFY_TO", raising=False)
+    monkeypatch.delenv("MAIL_DEFAULT_SENDER", raising=False)
+    monkeypatch.delenv("MAIL_USERNAME", raising=False)
 
     def _no_cargar():
         raise AssertionError("sin destinatario no se debe cargar el mailer")
@@ -121,3 +124,17 @@ def test_notificar_usa_variable_de_entorno_como_destino(tmp_path, monkeypatch):
     rc = cli.main(["--workspace", str(ws), "notificar", "--send"])
     assert rc == 0
     assert envios[0]["para"] == "custodio@maxocracia.test"
+
+
+def test_sin_destino_el_custodio_se_escribe_a_si_mismo(tmp_path, monkeypatch):
+    """Avisar no debe depender de recordar una variable más: cae al remitente."""
+    ws = tmp_path
+    _sembrar(ws)
+    monkeypatch.delenv("CONCILIO_NOTIFY_TO", raising=False)
+    monkeypatch.delenv("MAIL_DEFAULT_SENDER", raising=False)
+    monkeypatch.setenv("MAIL_USERNAME", "max@maxocracia.test")
+    envios = []
+    monkeypatch.setattr(cli, "_cargar_mailer", lambda: _mailer_falso(envios))
+    rc = cli.main(["--workspace", str(ws), "notificar", "--send"])
+    assert rc == 0
+    assert envios[0]["para"] == "max@maxocracia.test"

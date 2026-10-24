@@ -411,11 +411,21 @@ def _log_notificacion(workspace: str, destino: str, estado: str) -> None:
 
 
 def cmd_notificar(args) -> int:
-    """Digest informativo al custodio: dry-run por defecto, --send para enviar."""
+    """Digest del custodio: dry-run por defecto, --send para enviar.
+
+    Sin `CONCILIO_NOTIFY_TO`, el custodio se escribe a sí mismo (el remitente
+    configurado): avisar no debe depender de recordar una variable más.
+    """
     import os
 
     asunto, cuerpo = construir_digest(args.workspace)
-    destino = (args.para or os.environ.get("CONCILIO_NOTIFY_TO", "")).strip()
+    destino = (
+        args.para
+        or os.environ.get("CONCILIO_NOTIFY_TO")
+        or os.environ.get("MAIL_DEFAULT_SENDER")
+        or os.environ.get("MAIL_USERNAME")
+        or ""
+    ).strip()
     if getattr(args, "si_importante", False):
         aviso = evaluar_importancia(args.workspace)
         if not aviso["importante"]:

@@ -79,6 +79,25 @@ def main() -> int:
             timeout=1800,
         )
         fh.write(f"===== exit {result.returncode} =====\n")
+        if result.returncode == 0:
+            # Regla del 23-10-2026: el correo solo suena si hay que decidir.
+            # `--si-importante` no envía nada cuando el ciclo cerró en paz; sin
+            # SMTP configurado devuelve 2 y queda registrado como skipped.
+            fh.write("===== aviso (solo si hay que decidir) =====\n")
+            aviso = subprocess.run(
+                [
+                    str(PY),
+                    "scripts/concilio.py",
+                    "notificar",
+                    "--send",
+                    "--si-importante",
+                ],
+                cwd=REPO,
+                stdout=fh,
+                stderr=subprocess.STDOUT,
+                timeout=300,
+            )
+            fh.write(f"===== aviso exit {aviso.returncode} =====\n")
     return result.returncode
 
 

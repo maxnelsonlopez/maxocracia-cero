@@ -152,7 +152,7 @@ el que falta.
 |---|---|---|
 | Cierre no opcional | A los 7 días sin F5 registra «no sabemos» con evidencia y destila la memoria | `memoria.cerrar_vencidos`, F0 de `cycle.py` |
 | Dedupe | Una idea ocupa un puesto, aunque dos oráculos la escriban distinto | `propuestas.deduplicar` |
-| Regla del correo | Avisa a los 3 días, cierra a los 7; cinco motivos, ninguno inventado | `importancia.evaluar`, `notificar --si-importante` |
+| Regla del correo | Avisa a los 3 días, cierra a los 7; cinco motivos, ninguno inventado. El arranque lo dispara al cerrar un ciclo | `importancia.evaluar`, `notificar --si-importante`, `autostart_concilio.py` |
 
 **La regla del correo, en concreto.** Interrumpe cuando: (1) hay una decisión
 vencida, (2) dos de los últimos tres ciclos no alcanzaron quórum, (3) el último
