@@ -20,9 +20,10 @@ Decisiones válidas (F5, Aster §5): RATIFY (suficiente evidencia), REVOKE
 """
 
 import json
+import re
 import time
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 FICHA = Path("aprendizaje.jsonl")
 
@@ -112,6 +113,150 @@ def cierres_pendientes(workspace: str, limite: int = 10) -> List[Dict[str, Any]]
         if len(pendientes) >= limite:
             break
     return pendientes
+
+
+# --- Cierre no opcional (23-10-2026) — el bucle no depende de que alguien mire ---
+# Lo pidió el propio Concilio en tres ciclos seguidos (19, 20 y 23-10, hasta 95%
+# de acuerdo): si un ciclo EJECUTABLE pasa N días sin decisión F5, se registra
+# solo como «no sabemos», con su evidencia. No decide por el custodio: cierra
+# en el único estado que el canon permite ("conservar, no integrar, no
+# destruir") y deja rastro para reabrir con `decidir` y evidencia nueva.
+
+CIERRE_DIAS_DEFAULT = 7
+
+
+def _fecha_del_ciclo(ciclo_dir: Path) -> Optional[float]:
+    """Epoch del ciclo: del id `ciclo-YYYYMMDD-HHMMSS-*` o, si no, del mtime.
+
+    El id se escribe en hora local (misma máquina que decide): es la fecha que
+    el custodio reconoce, y no cambia si el workspace se copia o respalda.
+    """
+    marca = re.match(r"ciclo-(\d{8})-(\d{6})", ciclo_dir.name)
+    if marca:
+        try:
+            return time.mktime(
+                time.strptime(marca.group(1) + marca.group(2), "%Y%m%d%H%M%S")
+            )
+        except (OverflowError, ValueError):
+            pass
+    try:
+        return ciclo_dir.stat().st_mtime
+    except OSError:
+        return None
+
+
+def ciclos_vencidos(
+    workspace: str, dias: int = CIERRE_DIAS_DEFAULT, ahora: Optional[float] = None
+) -> List[Dict[str, Any]]:
+    """Ciclos EJECUTABLEs sin F5 que ya pasaron el plazo (los más viejos primero).
+
+    `dias <= 0` desactiva el plazo: solo cuenta lo que ya venció (0 = todos).
+    Un ciclo EN COLA no espera decisión y no apareció nunca aquí.
+    """
+    ahora = time.time() if ahora is None else float(ahora)
+    cerrados = {
+        str(r.get("cycle_id", "")) for r in leer_aprendizajes(workspace, n=10_000)
+    }
+    cycles_dir = Path(workspace) / "cycles"
+    if not cycles_dir.exists():
+        return []
+    vencidos: List[Dict[str, Any]] = []
+    for ciclo in sorted(cycles_dir.iterdir()):
+        manifest = ciclo / "ciclo.json"
+        if not manifest.exists():
+            continue
+        try:
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        if data.get("ejecutable") is not True or data.get("dry_run"):
+            continue
+        cycle_id = str(data.get("cycle_id", ciclo.name))
+        if cycle_id in cerrados:
+            continue
+        fecha = _fecha_del_ciclo(ciclo)
+        if fecha is None:
+            continue
+        edad = (ahora - fecha) / 86_400
+        if dias > 0 and edad < dias:
+            continue
+        vencidos.append(
+            {
+                "cycle_id": cycle_id,
+                "fecha": fecha,
+                "edad_dias": round(edad, 1),
+                "manifest": str(manifest),
+                "oraculos": data.get("oraculos", []),
+                "consensus": data.get("consensus"),
+                "git_head": str(data.get("git_head", "")),
+            }
+        )
+    return vencidos
+
+
+def cerrar_vencidos(
+    workspace: str,
+    dias: int = CIERRE_DIAS_DEFAULT,
+    ahora: Optional[float] = None,
+    dry_run: bool = False,
+) -> List[Dict[str, Any]]:
+    """Registra «no sabemos» por los ciclos vencidos y destila la memoria.
+
+    Idempotente por construcción: lo que ya tiene aprendizaje no vuelve a
+    aparecer en `ciclos_vencidos`. Devuelve los ciclos tratados para que el
+    llamador pueda dejar constancia (bitácora, resumen, status).
+    """
+    vencidos = ciclos_vencidos(workspace, dias=dias, ahora=ahora)
+    if dry_run or not vencidos:
+        return vencidos
+    for v in vencidos:
+        registrar_aprendizaje(
+            workspace,
+            {
+                "cycle_id": v["cycle_id"],
+                "candidate_id": f"cierre automático de {v['cycle_id']}",
+                "hypothesis": (
+                    "Un ciclo ejecutable sin decisión se cierra solo como "
+                    f"«no sabemos» a los {dias} días"
+                ),
+                "expected_signal": (
+                    "el ciclo deja de aparecer como pendiente y su propuesta "
+                    "no vuelve sin evidencia nueva"
+                ),
+                "decision": "queue",
+                "outcome": (
+                    f"Cierre automático: {v['edad_dias']:.0f} días sin decisión "
+                    f"del custodio (umbral {dias}). Se conserva la propuesta; "
+                    "no se integra ni se destruye."
+                ),
+                "evidence": [v["manifest"]]
+                + ([f"commit {v['git_head']}"] if v["git_head"] else []),
+                "origen": "automatico",
+                "dias_espera": dias,
+                "next_hypothesis": (
+                    "Si la propuesta sigue viva, reabrir con `concilio.py decidir` "
+                    "y evidencia nueva"
+                ),
+                "unexpected_effects": [],
+                "changed_mind": [],
+            },
+        )
+    # La memoria se destila al cerrar: el siguiente ciclo lee reglas, no una
+    # ventana de cinco que la cola de cierres dejó atrás.
+    sintetizar_memoria(workspace)
+    return vencidos
+
+
+def cierres_automaticos(workspace: str, n: int = 5) -> List[Dict[str, Any]]:
+    """Los últimos cierres hechos por el propio Concilio (para `status`)."""
+    registros = [
+        r
+        for r in leer_aprendizajes(workspace, n=10_000)
+        if r.get("origen") == "automatico"
+    ]
+    return registros[-n:]
 
 
 # --- Cuarta dimensión: memoria de desacuerdos (Aster, 09-09-2026) ---

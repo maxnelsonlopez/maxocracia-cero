@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
-"""Digest informativo del Concilio → correo (scripts/concilio.py notificar).
+"""Digest del Concilio → correo (scripts/concilio.py notificar).
 
 Auditoría Mimo (15-10-2026): Max habilitó el correo de la Maxocracia como
-canal informativo — el Concilio puede enviar sus documentos, pero siempre
-sin pedir acción (F3-F5 siguen siendo del custodio) y con dry-run por
-defecto: nada sale por correo sin --send explícito.
+canal informativo. Regla del 23-10-2026: el correo deja de ser solo
+informativo — abre con «REQUIERE TU DECISIÓN» cuando hay algo que una máquina
+no debe decidir sola (decisión vencida, quórum caído, veto axiomático,
+propuesta que toca la ley, silencio). Sigue con dry-run por defecto: nada sale
+por correo sin --send explícito.
 """
 
 import json
 from types import SimpleNamespace
-
-import pytest
 
 import scripts.concilio as cli
 
@@ -43,15 +43,25 @@ def _mailer_falso(envios):
 
 def test_construir_digest_refleja_estado_y_pendientes(tmp_path):
     ws = tmp_path
-    _sembrar(ws)
+    _sembrar(ws)  # ciclo del 15-10: al 23-10 ya pasó el plazo de aviso (3 días)
     cli.Control(ws).mensaje("directiva de prueba")
     asunto, cuerpo = cli.construir_digest(str(ws))
     assert "directivas en cola: 1" in cuerpo
     assert "Cierres F5 pendientes: 1" in cuerpo
     assert "ciclo-20261015-120000-bbbbbb" in cuerpo
     assert "EJECUTABLE" in cuerpo
-    assert "no requiere acción" in cuerpo  # informativo, sin pedir nada
+    assert "REQUIERE TU DECISIÓN" in cuerpo  # pide decisión: el ciclo venció
+    assert "concilio.py decidir" in cuerpo
+    assert "REQUIERE" in asunto
     assert "digest" in asunto and "activa" in asunto
+
+
+def test_el_digest_sin_nada_urgente_sigue_siendo_informativo(tmp_path):
+    ws = tmp_path
+    _sembrar(ws, ejecutable=False)  # en cola: no espera decisión
+    asunto, cuerpo = cli.construir_digest(str(ws))
+    assert "no requiere acción" in cuerpo
+    assert "REQUIERE" not in asunto
 
 
 def test_notificar_dry_run_no_toca_el_correo(tmp_path, capsys, monkeypatch):

@@ -17,14 +17,19 @@ from .control import ACTIVE, PAUSED, STOPPED, Control
 from .cycle import CycleLockError, run_cycle
 from .executor import EjecutorGuardado, GuardDeniedError
 from .git_guard import guard_git_command
+from .importancia import LIMITE_DIAS_DECISION, evaluar as evaluar_importancia
 from .interpretacion import (
     detectar_divergencias,
     interpretar,
     registrar_ronda,
 )
 from .memoria import (
+    CIERRE_DIAS_DEFAULT,
     VALID_DECISIONS,
     RegistroAprendizajeError,
+    cerrar_vencidos,
+    ciclos_vencidos,
+    cierres_automaticos,
     cierres_pendientes,
     leer_aprendizajes,
     leer_desacuerdos,
@@ -34,6 +39,7 @@ from .memoria import (
     registrar_desacuerdo,
     sintetizar_memoria,
 )
+from .propuestas import deduplicar, normalizar, son_iguales
 from .verificacion import evidencia_determinista
 
 __all__ = [
@@ -57,6 +63,15 @@ __all__ = [
     "metricas_aprendizaje",
     "RegistroAprendizajeError",
     "cierres_pendientes",
+    "cerrar_vencidos",
+    "ciclos_vencidos",
+    "cierres_automaticos",
+    "CIERRE_DIAS_DEFAULT",
+    "deduplicar",
+    "normalizar",
+    "son_iguales",
+    "evaluar_importancia",
+    "LIMITE_DIAS_DECISION",
     "interpretar",
     "detectar_divergencias",
     "registrar_ronda",

@@ -29,7 +29,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from maxocontracts.concilio import (  # noqa: E402
     Control,
     CycleLockError,
+    cerrar_vencidos,
+    cierres_automaticos,
     cierres_pendientes,
+    evaluar_importancia,
     run_cycle,
 )
 
@@ -90,6 +93,12 @@ def cmd_status(args) -> int:
     print(f"cierres F5 pendientes: {len(pend)}")
     for p in pend[:3]:
         print(f"  • {p['cycle_id']} · {len(p.get('oraculos', []))} oráculos")
+    automaticos = cierres_automaticos(args.workspace)
+    print(
+        f"cierres automáticos   : {len(automaticos)} («no sabemos», sin intervención)"
+    )
+    for r in automaticos[-3:]:
+        print(f"  • {r.get('cycle_id')} · {str(r.get('outcome', ''))[:80]}")
     cycles_dir = Path(args.workspace) / "cycles"
     if cycles_dir.exists():
         ciclos = sorted(
@@ -301,10 +310,10 @@ def cmd_metricas(args) -> int:
 
 
 def construir_digest(workspace: str) -> tuple:
-    """Digest informativo del Concilio → (asunto, cuerpo).
+    """Digest del Concilio → (asunto, cuerpo).
 
-    Solo informativo: refleja estado, pendientes y últimos ciclos; no pide
-    ninguna acción al destinatario (F3-F5 siguen siendo del custodio).
+    Informativo por defecto; abre con «lo que sí requiere tu decisión» cuando
+    `importancia.evaluar` encuentra algo que una máquina no debe decidir sola.
     """
     import datetime
 
@@ -312,8 +321,16 @@ def construir_digest(workspace: str) -> tuple:
     data = control.leer()
     lock = _lock_estado(Path(workspace) / "concilio.lock")
     pend = cierres_pendientes(workspace)
+    aviso = evaluar_importancia(workspace)
 
     lineas = [f"Concilio — digest {datetime.date.today().isoformat()}", ""]
+    if aviso["importante"]:
+        lineas.append("REQUIERE TU DECISIÓN:")
+        for motivo in aviso["motivos"]:
+            lineas.append(f"  • {motivo}")
+    else:
+        lineas.append("Sin decisiones urgentes: el Concilio siguió solo.")
+    lineas.append("")
     lineas.append(
         f"Estado: {data.get('estado')} · lock: {lock} · "
         f"directivas en cola: {len(data.get('instrucciones', []))}"
@@ -352,14 +369,16 @@ def construir_digest(workspace: str) -> tuple:
                 f"consenso {meta.get('consensus', 0):.0%}"
             )
 
-    lineas += [
-        "",
-        "Informativo — no requiere acción.",
-        "— Primero tu pulso, luego tu acuerdo.",
-    ]
+    if aviso["importante"]:
+        lineas.append("")
+        lineas.append("Responde con `concilio.py decidir` o con una directiva.")
+    else:
+        lineas += ["", "Informativo — no requiere acción."]
+    lineas.append("— Primero tu pulso, luego tu acuerdo.")
     cuerpo = "\n".join(lineas)
+    prefijo = "REQUIERE DECISIÓN" if aviso["importante"] else "sin urgencias"
     asunto = (
-        f"Concilio — digest · {len(pend)} cierres F5 pendientes · "
+        f"Concilio — digest · {prefijo} · {len(pend)} cierres F5 pendientes · "
         f"{'activa' if data.get('estado') == 'activo' else data.get('estado')}"
     )
     return asunto, cuerpo
@@ -397,6 +416,14 @@ def cmd_notificar(args) -> int:
 
     asunto, cuerpo = construir_digest(args.workspace)
     destino = (args.para or os.environ.get("CONCILIO_NOTIFY_TO", "")).strip()
+    if getattr(args, "si_importante", False):
+        aviso = evaluar_importancia(args.workspace)
+        if not aviso["importante"]:
+            print("[notificar] nada urgente: no se envía (--si-importante)")
+            _log_notificacion(
+                args.workspace, destino or "(sin destino)", "skipped_no_importante"
+            )
+            return 0
     if not args.send:
         print(cuerpo)
         print("\n[dry-run] no se envió. Usa --send para enviarlo por correo.")
@@ -417,6 +444,27 @@ def cmd_notificar(args) -> int:
         print("[notificar] failed (¿MAIL_ENABLED/SMTP en .env?)", file=sys.stderr)
         return 1
     print(f"[OK] digest enviado → {destino}")
+    return 0
+
+
+def cmd_cerrar_vencidos(args) -> int:
+    """Cierra como «no sabemos» los ciclos ejecutables que vencieron su plazo."""
+    vencidos = cerrar_vencidos(args.workspace, dias=args.dias, dry_run=args.dry_run)
+    if not vencidos:
+        print("sin ciclos vencidos: el bucle está cerrado")
+        return 0
+    for v in vencidos:
+        print(
+            f"  • {v['cycle_id']} · {v['edad_dias']:.0f} días · "
+            f"{len(v['oraculos'])} oráculos"
+        )
+    if args.dry_run:
+        print(f"[simulación] {len(vencidos)} ciclo(s) se cerrarían como «no sabemos»")
+    else:
+        print(
+            f"[OK] {len(vencidos)} ciclo(s) cerrados como «no sabemos» (queue); "
+            "memoria destilada"
+        )
     return 0
 
 
@@ -542,8 +590,23 @@ def main(argv=None) -> int:
     )
     p_not.add_argument("--send", action="store_true", help="enviarlo de verdad")
     p_not.add_argument(
+        "--si-importante",
+        dest="si_importante",
+        action="store_true",
+        help="enviar solo si hay algo que decidir (la regla del correo)",
+    )
+    p_not.add_argument(
         "--para", default="", help="destinatario (default: CONCILIO_NOTIFY_TO del .env)"
     )
+
+    p_cer = sub.add_parser(
+        "cerrar-vencidos",
+        help="cierra como «no sabemos» los ciclos ejecutables vencidos (idempotente)",
+    )
+    p_cer.add_argument(
+        "--dias", type=int, default=7, help="plazo en días antes de cerrar (default 7)"
+    )
+    p_cer.add_argument("--dry-run", action="store_true", help="mostrar sin escribir")
 
     args = parser.parse_args(argv)
     if args.accion is None:
@@ -577,6 +640,8 @@ def main(argv=None) -> int:
         return cmd_interpretar(args)
     if args.accion == "notificar":
         return cmd_notificar(args)
+    if args.accion == "cerrar-vencidos":
+        return cmd_cerrar_vencidos(args)
     print(f"acción desconocida: {args.accion}", file=sys.stderr)
     return 2
 

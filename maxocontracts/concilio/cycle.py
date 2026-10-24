@@ -25,7 +25,7 @@ from ..oracles import engines
 from .bitacora import Bitacora
 from .canon import ensamblar_capas, read_agenda
 from .control import ACTIVE, Control
-from .memoria import cierres_pendientes
+from .memoria import CIERRE_DIAS_DEFAULT, cerrar_vencidos, cierres_pendientes
 from .propuestas import deduplicar
 
 # Presupuesto de una llamada del Concilio. Con OpenRouter :free como principal
@@ -287,6 +287,23 @@ def _pausa_entre_llamadas(env: Optional[Dict[str, str]] = None) -> float:
         return 4.0
 
 
+def _dias_cierre(env: Optional[Dict[str, str]] = None) -> int:
+    """Plazo del cierre no opcional (CONCILIO_CIERRE_DIAS, default 7).
+
+    Un plazo inválido o no positivo no desactiva el cierre: cae al default.
+    Desactivarlo sería volver al bucle abierto que el Concilio diagnosticó.
+    """
+    import os
+
+    fuente = os.environ if env is None else env
+    raw = str(fuente.get("CONCILIO_CIERRE_DIAS", "") or "").strip()
+    try:
+        dias = int(raw)
+    except ValueError:
+        return CIERRE_DIAS_DEFAULT
+    return dias if dias > 0 else CIERRE_DIAS_DEFAULT
+
+
 def _call(
     engine_cfg,
     system: str,
@@ -448,6 +465,22 @@ def run_cycle(
             }
             bitacora.write_manifest(parcial)
             return parcial
+
+        # F0 — Cierre no opcional: un ciclo ejecutable vencido se registra solo
+        # como «no sabemos» (propuesta del Concilio, 95% en los ciclos 19, 20 y
+        # 23-10). Se cierra antes de leer el canon para que la agenda lea la
+        # memoria recién destilada y no una ventana vieja.
+        dias_cierre = _dias_cierre(env)
+        cerrados = cerrar_vencidos(str(workspace_path), dias=dias_cierre)
+        if cerrados:
+            bitacora.log(
+                {
+                    "fase": "F0",
+                    "evento": "cierre_automatico",
+                    "dias": dias_cierre,
+                    "ciclos": [c["cycle_id"] for c in cerrados],
+                }
+            )
 
         motores = engines.available_engines(
             env=env, order=engine_order or _engine_order_from_env(env)
@@ -857,6 +890,7 @@ def run_cycle(
             "dry_run": dry_run,
             "directivas": len(directivas),
             "cierres_f5_pendientes": len(pendientes),
+            "cierres_automaticos": [c["cycle_id"] for c in cerrados],
             "abstenciones": abstenciones,
             "artefactos": {
                 "firmas": str(firmas_path),
