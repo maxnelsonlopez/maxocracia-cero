@@ -85,7 +85,7 @@ def _slug(texto: str, max_chars: int = 48) -> str:
     return base[:max_chars].strip("-") or "reflexion"
 
 
-def _contexto(root: str, extras: Sequence[str] = (), max_chars: int = 14_000) -> str:
+def _contexto(root: str, extras: Sequence[str] = (), max_chars: int = 30_000) -> str:
     """Canon compacto (axiomas + agenda) más los archivos que pida el tema."""
     piezas: List[str] = []
     try:
@@ -101,7 +101,13 @@ def _contexto(root: str, extras: Sequence[str] = (), max_chars: int = 14_000) ->
             contenido = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
-        piezas.append(f"### ARCHIVO: {ruta}\n{contenido[:10_000]}")
+        # 20k: el capítulo de la ética post-celular mide 10.6k y con un tope de
+        # 10k la primera ronda leyó el final cortado (y lo dijo, T13: «el texto
+        # se corta en 'Este modelo es'»). Un archivo pedido se lee entero si
+        # cabe; si no, se marca el recorte en vez de amputarlo en silencio.
+        if len(contenido) > 20_000:
+            contenido = contenido[:20_000] + "\n… [archivo recortado a 20k]"
+        piezas.append(f"### ARCHIVO: {ruta}\n{contenido}")
     return "\n\n".join(piezas)[:max_chars]
 
 
@@ -157,7 +163,7 @@ def reflexionar(
         )
         try:
             texto, usado, fallback = cycle_mod._call(
-                motor, system, user, want_json=False, max_tokens=4000
+                motor, system, user, want_json=False, max_tokens=5000
             )
         except Exception as exc:  # noqa: BLE001 — una caída no mata la ronda
             abstenciones.append(
