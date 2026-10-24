@@ -318,11 +318,64 @@ def _corta(valor: object, n: int) -> str:
     return str(valor or "").strip().replace("\n", " ")[:n]
 
 
+MAX_FICHAS_POR_SECCION = 14
+
+
+def _fichas_por_ciclo(
+    registros: List[Dict[str, Any]],
+    campo_a: str,
+    campo_b: str,
+    corte: int,
+    marca: str = "",
+    limite: int = MAX_FICHAS_POR_SECCION,
+) -> List[str]:
+    """Una línea por ciclo, con las fichas más recientes; el resto, contado.
+
+    La memoria crece por diseño: el destilado conserva en detalle la cola viva
+    y declara cuántas fichas quedan íntegras en `aprendizaje.jsonl`. Es
+    digestión con cobertura, no una ventana silenciosa.
+    """
+    omitidas: List[Dict[str, Any]] = []
+    if limite and len(registros) > limite:
+        omitidas = registros[:-limite]
+        registros = registros[-limite:]
+    por_ciclo: Dict[str, List[Dict[str, Any]]] = {}
+    for r in registros:
+        por_ciclo.setdefault(_corta(r.get("cycle_id"), 40) or "?", []).append(r)
+    lineas: List[str] = []
+    for ciclo, rs in por_ciclo.items():
+        trozos = []
+        for r in rs:
+            a = _corta(r.get(campo_a), corte)
+            b = _corta(r.get(campo_b), corte) if campo_b else ""
+            if marca and b:
+                trozo = f"{a} {marca} {b}"
+            elif b:
+                trozo = f"{a} → {b}"
+            else:
+                trozo = a
+            if trozo:
+                trozos.append(trozo)
+        if trozos:
+            lineas.append(f"- ({ciclo}) " + " · ".join(trozos))
+    if omitidas:
+        ciclos = len({_corta(r.get("cycle_id"), 40) for r in omitidas})
+        lineas.append(
+            f"- (+{len(omitidas)} fichas de {ciclos} ciclos anteriores, "
+            "íntegras en aprendizaje.jsonl)"
+        )
+    return lineas
+
+
 def sintetizar_memoria(workspace: str, max_chars: int = 3_000) -> Path:
     """Digiere todos los registros en un destilado acotado y determinista.
 
     Sin relojes ni muestreos: la misma memoria siempre produce el mismo
     destilado (la frescura se decide por cobertura, no por fecha).
+
+    Compresión, no amputación: si la memoria crece, primero se acortan las
+    fichas (160 → 120 → 90 → 70 → 55) y solo como último recurso se declara
+    el recorte. El texto íntegro vive en `aprendizaje.jsonl`.
     """
     apr = leer_aprendizajes(workspace, n=10_000)
     des = leer_desacuerdos(workspace, n=10_000)
@@ -330,51 +383,53 @@ def sintetizar_memoria(workspace: str, max_chars: int = 3_000) -> Path:
     for r in apr:
         d = str(r.get("decision", ""))
         por_decision[d] = por_decision.get(d, 0) + 1
-    lineas = [
-        "# Memoria destilada del Concilio (C1: digestión, no ventana)",
-        f"- cobertura: {len(apr)} aprendizajes · {len(des)} desacuerdos",
-        "- veredictos: "
-        f"ratify={por_decision.get('ratify', 0)} "
-        f"revoke={por_decision.get('revoke', 0)} "
-        f"queue={por_decision.get('queue', 0)}",
-        "",
-        "## Reglas ratificadas (constrúyelas, no las repitas)",
-    ]
-    ratificadas = [
-        f"- ({_corta(r.get('cycle_id'), 40)}) {_corta(r.get('hypothesis'), 160)}"
-        f" → {_corta(r.get('outcome'), 160)}"
-        for r in apr
-        if r.get("decision") == "ratify" and r.get("outcome")
-    ]
-    lineas += ratificadas or ["- (ninguna todavía)"]
-    lineas.append("")
-    lineas.append("## Revocadas (no reintentar sin evidencia nueva)")
-    revocadas = [
-        f"- ({_corta(r.get('cycle_id'), 40)}) {_corta(r.get('hypothesis'), 160)}"
-        f" ✗ {_corta(r.get('outcome'), 160)}"
-        for r in apr
-        if r.get("decision") == "revoke"
-    ]
-    lineas += revocadas or ["- (ninguna)"]
-    lineas.append("")
-    lineas.append("## Abiertas (QUEUE: lo que aún no sabemos)")
+    ratificadas = [r for r in apr if r.get("decision") == "ratify" and r.get("outcome")]
+    revocadas = [r for r in apr if r.get("decision") == "revoke"]
     abiertas = [
-        f"- ({_corta(r.get('cycle_id'), 40)}) {_corta(r.get('next_hypothesis'), 180)}"
-        for r in apr
-        if r.get("decision") == "queue" and r.get("next_hypothesis")
+        r for r in apr if r.get("decision") == "queue" and r.get("next_hypothesis")
     ]
-    lineas += abiertas or ["- (ninguna)"]
-    lineas.append("")
-    lineas.append("## Objeciones vigentes (no re-proponer sin evidencia nueva)")
-    objeciones = [
-        f"- {_corta(r.get('question'), 120)}: descartada "
-        f"«{_corta(r.get('discarded_alternative'), 120)}» "
-        f"({_corta(r.get('defended_by'), 40)}: {_corta(r.get('reason'), 120)})"
-        for r in des
-    ]
-    lineas += objeciones or ["- (ninguna)"]
-    cuerpo = "\n".join(lineas) + "\n"
-    if len(cuerpo) > max_chars:
+
+    def _cuerpo(corte: int) -> str:
+        lineas = [
+            "# Memoria destilada del Concilio (C1: digestión, no ventana)",
+            f"- cobertura: {len(apr)} aprendizajes · {len(des)} desacuerdos",
+            "- veredictos: "
+            f"ratify={por_decision.get('ratify', 0)} "
+            f"revoke={por_decision.get('revoke', 0)} "
+            f"queue={por_decision.get('queue', 0)}",
+            "",
+            "## Reglas ratificadas (constrúyelas, no las repitas)",
+        ]
+        lineas += _fichas_por_ciclo(ratificadas, "hypothesis", "outcome", corte) or [
+            "- (ninguna todavía)"
+        ]
+        lineas.append("")
+        lineas.append("## Revocadas (no reintentar sin evidencia nueva)")
+        lineas += _fichas_por_ciclo(
+            revocadas, "hypothesis", "outcome", corte, marca="✗", limite=6
+        ) or ["- (ninguna)"]
+        lineas.append("")
+        lineas.append("## Abiertas (QUEUE: lo que aún no sabemos)")
+        lineas += _fichas_por_ciclo(
+            abiertas, "next_hypothesis", "", corte, limite=6
+        ) or ["- (ninguna)"]
+        lineas.append("")
+        lineas.append("## Objeciones vigentes (no re-proponer sin evidencia nueva)")
+        objeciones = [
+            f"- {_corta(r.get('question'), corte)}: descartada "
+            f"«{_corta(r.get('discarded_alternative'), corte)}» "
+            f"({_corta(r.get('defended_by'), 40)}: {_corta(r.get('reason'), corte)})"
+            for r in des
+        ]
+        lineas += objeciones or ["- (ninguna)"]
+        return "\n".join(lineas) + "\n"
+
+    cuerpo = ""
+    for corte in (160, 120, 90, 75, 60, 50, 42):
+        cuerpo = _cuerpo(corte)
+        if len(cuerpo) <= max_chars:
+            break
+    else:
         cuerpo = cuerpo[:max_chars] + "\n… [destilado recortado; regenerar tras podar]"
     path = Path(workspace) / DESTILADO
     path.parent.mkdir(parents=True, exist_ok=True)

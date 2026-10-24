@@ -23,7 +23,12 @@ from maxocontracts.concilio import (
     registrar_desacuerdo,
     verificacion as verif_mod,
 )
-from maxocontracts.concilio.memoria import FICHA, FICHA_DESACUERDOS
+from maxocontracts.concilio.memoria import (
+    FICHA,
+    FICHA_DESACUERDOS,
+    leer_memoria_destilada,
+    sintetizar_memoria,
+)
 
 
 def _registro(workspace, decision="ratify", outcome="mejoró el flujo"):
@@ -247,6 +252,34 @@ def test_destilado_cubre_toda_la_memoria_y_es_determinista(tmp_path):
     # determinista: dos síntesis, mismo texto
     sintetizar_memoria(ws)
     assert leer_memoria_destilada(ws) == destilado
+
+
+def test_el_destilado_comprime_en_vez_de_recortarse(tmp_path):
+    """Con memoria grande el destilado comprime y declara lo que resume.
+
+    El 23-10-2026, con 24 fichas, el destilado pasó de 3.000 y terminó con
+    «[destilado recortado]»: el perfil esencial marcaba C1 degradada y el
+    Concilio leía memoria amputada. La regla ahora es comprimir por tramos
+    (fichas más cortas, cola viva en detalle) y contar lo que queda fuera.
+    """
+    ws = str(tmp_path)
+    for i in range(24):
+        registrar_aprendizaje(
+            ws,
+            {
+                "cycle_id": f"ciclo-202610{i % 9 + 10}-120000-{i:06d}",
+                "candidate_id": f"cand-{i}",
+                "hypothesis": f"hipótesis {i} " + "x" * 90,
+                "decision": "ratify",
+                "outcome": f"resultado {i} " + "y" * 90,
+            },
+        )
+    sintetizar_memoria(ws)
+    destilado = leer_memoria_destilada(ws)
+    assert destilado
+    assert len(destilado) <= 3_000
+    assert "recortado" not in destilado
+    assert "íntegras en aprendizaje.jsonl" in destilado
 
 
 def test_agenda_prefiere_el_destilado_fresco(tmp_path):
