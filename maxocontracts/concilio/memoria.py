@@ -84,7 +84,9 @@ def cierres_pendientes(workspace: str, limite: int = 10) -> List[Dict[str, Any]]
     Solo los ciclos completos (`ejecutable: true`, no dry-run): los que quedaron
     en cola no esperan cierre. Devuelve `{cycle_id, oraculos, consensus}`.
     """
-    cerrados = {str(r.get("cycle_id", "")) for r in leer_aprendizajes(workspace, n=10_000)}
+    cerrados = {
+        str(r.get("cycle_id", "")) for r in leer_aprendizajes(workspace, n=10_000)
+    }
     cycles_dir = Path(workspace) / "cycles"
     if not cycles_dir.exists():
         return []

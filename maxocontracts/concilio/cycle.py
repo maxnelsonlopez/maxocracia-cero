@@ -361,9 +361,7 @@ def _abstener(abstenciones, bitacora, fase, role, engine, exc) -> None:
     con su motivo; sin registro no hay transparencia, y sin transparencia
     el silencio se confundiría con consenso.
     """
-    motivo = (
-        "json_invalido" if isinstance(exc, ValueError) else "motor_caido"
-    )
+    motivo = "json_invalido" if isinstance(exc, ValueError) else "motor_caido"
     detalle = str(exc)[:300]
     registro = {
         "fase": fase,
@@ -579,9 +577,7 @@ def run_cycle(
                 except (ValueError, engines.EngineError) as exc:
                     # Tormenta en F1: la firma no decide el quórum; el voto
                     # F2 sí. Abstención registrada y se continúa.
-                    _abstener(
-                        abstenciones, bitacora, "F1", role, engine, exc
-                    )
+                    _abstener(abstenciones, bitacora, "F1", role, engine, exc)
                     continue
                 firma = parsed.get("firma") or {
                     "summary": text[:400],
@@ -632,9 +628,7 @@ def run_cycle(
                     # Tormenta en F2 (la fase que más muere): abstención con
                     # registro; el resto de oráculos sigue votando. Sin voto
                     # no hay voto — nunca un rechazo inventado por la red.
-                    _abstener(
-                        abstenciones, bitacora, "F2", role, engine, exc
-                    )
+                    _abstener(abstenciones, bitacora, "F2", role, engine, exc)
                     continue
                 t13 = {
                     "engine": engine_used.name,
@@ -756,9 +750,7 @@ def run_cycle(
             "",
         ]
         if abstenciones:
-            lines.append(
-                f"## Abstenciones por tormenta ({len(abstenciones)})"
-            )
+            lines.append(f"## Abstenciones por tormenta ({len(abstenciones)})")
             lines.append("")
             for a in abstenciones:
                 lines.append(
