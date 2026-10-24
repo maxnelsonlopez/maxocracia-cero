@@ -26,6 +26,7 @@ from .bitacora import Bitacora
 from .canon import ensamblar_capas, read_agenda
 from .control import ACTIVE, Control
 from .memoria import cierres_pendientes
+from .propuestas import deduplicar
 
 # Presupuesto de una llamada del Concilio. Con OpenRouter :free como principal
 # (decisión del custodio 15-09-2026, sin ingresos aún para DeepSeek): timeout
@@ -700,15 +701,10 @@ def run_cycle(
             key=lambda r: (r["vote"] == "approve", r["confidence"]),
             reverse=True,
         )
-        seleccion_dedupe: List[Dict[str, Any]] = []
-        vistos = set()
-        for item in ordenado:
-            clave = item["title"].strip().lower()
-            if clave in vistos:
-                continue
-            vistos.add(clave)
-            seleccion_dedupe.append(item)
-        selected = seleccion_dedupe[:3] if ejecutable else []
+        # Una idea, un puesto: el dedupe por título exacto dejaba pasar
+        # casi-iguales y dos de tres elegidas eran la misma propuesta
+        # (20-10 y 23-10). `deduplicar` compara forma normalizada.
+        selected = deduplicar(ordenado)[:3] if ejecutable else []
 
         # Artefactos
         firmas_path = cycle_dir / "firmas.json"
