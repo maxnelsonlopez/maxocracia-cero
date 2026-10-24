@@ -31,6 +31,18 @@ La ética post-celular identifica una jerarquía de cinco niveles donde la coher
 
 5. **Nivel Comunitario (Ética de segundo orden):** Las comunidades humanas generan coherencias mayores que requieren sacrificios locales coordinados.
 
+> **Nivel 0 — Organelar (proto-ética informacional).** *Nota de la edición 3.2
+> (24-10-2026).* La escalera empieza en la célula, pero la célula eucariota es ya
+> una simbiosis: la mitocondria desciende de una bacteria endogenizada, conserva
+> genoma propio, se hereda por vía materna, mantiene un potencial de membrana que
+> funciona como señal y regula —al fusionarse, fisionarse o ser eliminada por
+> mitofagia— su propia persistencia. La apoptosis que el Nivel 1 cita como
+> sacrificio regulado se ejecuta, en su vía intrínseca, desde esa frontera. Este
+> peldaño se nombra como **Nivel 0 heurístico**: no otorga dignidad ni SDV, no
+> crea sujetos morales; solo explica de dónde viene la lógica de cooperar-o-morir
+> que da fundamento al capítulo. Cuaderno de fuentes (China y Japón):
+> `docs/theory/MITOCONDRIAS_NIVEL_0_cuaderno.md`.
+
 ### Una Distinción Crucial
 
 **Importante: las personas no son "células sociales".** Cada persona ya es un nivel ético completo —un organismo con consciencia, dignidad y agencia propia. La ética comunitaria no reduce a los individuos a componentes descartables, sino que se construye *sobre* la dignidad y autonomía de seres que ya poseen ética reflexiva plena.
@@ -100,7 +112,7 @@ Proponemos explorar modelos de gobernanza basados en la **Lealtad a la Verdad** 
 
 ## 1.8 Síntesis: Una Ética que Escala
 
-La vida multicelular funciona porque la autonomía se sacrifica en la base para que pueda existir en niveles superiores. La ética no nace en la célula, sino en la coherencia que la contiene. Desde ahí, se despliega hacia órganos, sistemas, organismos y comunidades, siempre ampliando el horizonte de responsabilidad.
+La vida multicelular funciona porque la autonomía se sacrifica en la base para que pueda existir en niveles superiores. La ética no nace en la célula, sino en la coherencia que la contiene. Y esa coherencia empieza antes de la célula: la célula eucariota es ya una simbiosis (nota de la edición 3.2, Nivel 0). Desde ahí, se despliega hacia órganos, sistemas, organismos y comunidades, siempre ampliando el horizonte de responsabilidad.
 
 Los principios fundamentales pueden resumirse así:
 

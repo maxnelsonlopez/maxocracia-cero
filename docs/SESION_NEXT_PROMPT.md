@@ -192,11 +192,12 @@ npx tsc --noEmit
 7. Mantener mapas y handoff al día (regla continua).
 7b. **Rondas de reflexión** (24-10, `concilio.py reflexionar`): el Concilio
    escribe documentos con firma T13 cuando el tema no cabe en la agenda.
-   Entregables del 24-10 en `docs/reflexiones/2026-10-24/`: nivel 0 organelar
-   (propuesta, sin tocar el canon) y ética de simulaciones (protocolo
-   propuesto). Decisión pendiente: nota heurística en Cap. 1 vs cuaderno
-   aparte; y protocolo de una página para simulaciones. El correo quedó activo
-   por defecto (`CONCILIO_NOTIFICAR=siempre|importante|nunca`).
+   Entregables en `docs/reflexiones/2026-10-24/`. **Decidido y ejecutado
+   (24-10):** cuaderno de mitocondrias con fuentes de China y Japón
+   (`docs/theory/MITOCONDRIAS_NIVEL_0_cuaderno.md`) + notas del Nivel 0 en el
+   Cap. 1 (ed. 3.2, heurístico y sin SDV); y `docs/architecture/protocolo_simulaciones.md`
+   con umbrales **cualitativos** Q0-Q5 y Disidente *ex officio*. El correo quedó
+   activo por defecto (`CONCILIO_NOTIFICAR=siempre|importante|nunca`).
 8. **El Concilio se mejora a sí mismo (mandato del custodio, 09-09-2026)**:
    cada ciclo debe proponer, además de la misión votada, (a) **una mejora de
    herramientas/técnicas/know-how del propio Concilio** — navegación del canon,
