@@ -157,3 +157,27 @@ def test_el_plazo_se_configura_y_nunca_se_desactiva():
     assert _dias_cierre({"CONCILIO_CIERRE_DIAS": "no-es-numero"}) == CIERRE_DIAS_DEFAULT
     assert _dias_cierre({"CONCILIO_CIERRE_DIAS": "0"}) == CIERRE_DIAS_DEFAULT
     assert _dias_cierre({}) == CIERRE_DIAS_DEFAULT
+
+
+def test_un_manifiesto_guardado_con_bom_no_se_ignora(tmp_path):
+    """Notepad guarda con BOM: el ciclo no debe desaparecer en silencio.
+
+    Un JSON con BOM hace fallar `json.loads` con ValueError; el bucle lo
+    saltaba en silencio y el ciclo vencido nunca se cerraba ni se reportaba.
+    """
+    ws = str(tmp_path)
+    directorio = Path(ws) / "cycles" / "ciclo-20261013-120000-aaaaaa"
+    directorio.mkdir(parents=True)
+    (directorio / "ciclo.json").write_text(
+        json.dumps(
+            {
+                "cycle_id": "ciclo-20261013-120000-aaaaaa",
+                "ejecutable": True,
+                "dry_run": False,
+                "oraculos": ["Economic"],
+            }
+        ),
+        encoding="utf-8-sig",
+    )
+    assert len(ciclos_vencidos(ws, dias=7, ahora=AHORA)) == 1
+    assert len(cerrar_vencidos(ws, dias=7, ahora=AHORA)) == 1

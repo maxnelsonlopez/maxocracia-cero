@@ -52,7 +52,7 @@ def _ciclos(workspace: str) -> List[Dict[str, Any]]:
         if not manifest.exists():
             continue
         try:
-            data = json.loads(manifest.read_text(encoding="utf-8"))
+            data = json.loads(manifest.read_text(encoding="utf-8-sig"))
         except (OSError, ValueError, TypeError):
             continue
         if not isinstance(data, dict):

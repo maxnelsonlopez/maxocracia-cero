@@ -96,7 +96,10 @@ def cierres_pendientes(workspace: str, limite: int = 10) -> List[Dict[str, Any]]
         if not manifest_path.exists():
             continue
         try:
-            data = json.loads(manifest_path.read_text(encoding="utf-8"))
+            # utf-8-sig: un manifiesto editado con Notepad trae BOM; sin esto
+            # el ciclo desaparecería del recuento en silencio (el fallo que
+            # esta pieza existe para evitar).
+            data = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
         except (OSError, ValueError, TypeError):
             continue
         if not isinstance(data, dict):
@@ -168,7 +171,7 @@ def ciclos_vencidos(
         if not manifest.exists():
             continue
         try:
-            data = json.loads(manifest.read_text(encoding="utf-8"))
+            data = json.loads(manifest.read_text(encoding="utf-8-sig"))
         except (OSError, ValueError, TypeError):
             continue
         if not isinstance(data, dict):
