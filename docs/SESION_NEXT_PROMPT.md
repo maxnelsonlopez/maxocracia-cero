@@ -164,21 +164,28 @@ npx tsc --noEmit
    etiquetas) luego. Doc: `ETICA_LENGUAJE_COMUN_CATEGORIA.md` §5.
 2. **El Concilio que lee el mundo** (`docs/architecture/concilio_que_lee_el_mundo.md`):
    (a) **ojos** ✅ (17-10, `04c6f5e`: la agenda abre con los últimos 20 asuntos de
-   commit y cada fuente declara su edad); (b) **cierre no opcional** — un ciclo
-   ejecutable sin decisión se registra solo como "no sabemos" a los N días;
-   (c) **ronda de interpretación** convocada por el ciclo (el comando ya existe:
-   `concilio.py interpretar`), con las divergencias alimentando la agenda;
-   (d) **portero** — clasificar propuestas en investigar / cambiar el Concilio /
-   cambiar instrucciones / nada; (e) **F3, la mano** — propuesta ratificada →
-   rama → tests → revisión del diff → decisión. Los pesos SOLO después.
+   commit y cada fuente declara su edad); (b) **cierre no opcional** ✅ (23-10,
+   `4e90e2a`: a los 7 días sin F5 se registra «no sabemos» con evidencia, se
+   destila la memoria y `status` lo muestra; `CONCILIO_CIERRE_DIAS` ajusta el
+   plazo); (c) **ronda de interpretación** convocada por el ciclo (el comando ya
+   existe: `concilio.py interpretar`), con las divergencias alimentando la
+   agenda; (d) **portero** — clasificar propuestas en investigar / cambiar el
+   Concilio / cambiar instrucciones / nada; (e) **F3, la mano** — propuesta
+   ratificada → rama → tests → revisión del diff → decisión, con el contrato del
+   §6 (`rama y nunca main`, guard y suite verdes, el canon fuera). Los pesos
+   SOLO después. El correo ya distingue urgencia: avisa a los 3 días y cierra a
+   los 7 (`importancia.evaluar`, `notificar --si-importante`).
 3. **Itinerarios** (misiones opcionales: rutas temáticas sugeridas — caminos a
    todas partes, ninguno obligatorio) y **cartografía compartida** (barrios
    iluminados por la comunidad sin revelar quién hizo qué — privacidad T13).
 4. **Federar de verdad en producción**: `SECRET_KEY` compartida real +
    `EDU_BRIDGE_SERVICE_TOKEN` + `EDU_BRIDGE_URL` en ambos nodos (README de la
    plataforma) — la demo usó valores de prueba.
-5. **Expandir la "plaza hablable"** (`InfoTip`): `matching` ✅ (17-10, 80ac230);
-   faltan `vhv`, `micromax` y `contracts` (decisión de Max).
+5. **Expandir la "plaza hablable"** (`InfoTip`): **ya está en las tres pantallas**
+   desde `f57b613` (08-09) — `vhv` (3 usos), `micromax` (15) y `contracts` (1) —
+   más `matching` (17-10, `80ac230`). lo que falta no es la función sino
+   **cobertura**: `contracts` tiene un solo uso. (La línea anterior decía
+   "faltan vhv, micromax y contracts" y el Concilio la re-propuso tres veces.)
 6. **Rendimiento**: el N+1 y el cursor del foro quedaron cerrados con contrato y
    prueba de conteo (17-10, `16458ed`). Queda oráculos síncronos (120 s) →
    colas/async cuando el parlamento vote de verdad.
@@ -240,5 +247,6 @@ línea abajo. Git guarda los hechos; esta capa guarda el estado.
 - [2026-10-13](historial/jornadas/2026-10-13.md) — Concilio a prueba de tormentas (MiMo + Max)
 - [2026-10-15](historial/jornadas/2026-10-15.md) — F5 visible, correo `notificar`, capas del handoff, backlog UX (MiMo + Max)
 - [2026-10-17](historial/jornadas/2026-10-17.md) — cierre del bucle, las 4 piezas y el Concilio que lee el mundo (DeepSeek + Max)
+- [2026-10-23](historial/jornadas/2026-10-23.md) — el bucle se cierra solo, el correo avisa solo (DeepSeek + Max)
 
 **Mantenido por**: Max + el agente de la jornada (harness) · **Próxima actualización**: al cierre de la siguiente sesión

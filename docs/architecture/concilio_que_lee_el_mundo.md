@@ -118,7 +118,11 @@ ni cierre no se perfecciona: se autoengaña más rápido.
    17-10-2026* (`canon.estado_del_repositorio`): la agenda abre con los últimos
    veinte asuntos de commit, y cada fuente declara su edad.
 2. **Cierre no opcional** — si un ciclo ejecutable pasa varios días sin
-   decisión, se registra solo como «no sabemos» con su evidencia. *(pendiente)*
+   decisión, se registra solo como «no sabemos» con su evidencia. *Hecho el
+   23-10-2026* (`4e90e2a`): `memoria.cerrar_vencidos` corre en F0, cierra a los
+   `CONCILIO_CIERRE_DIAS` (7 por defecto), destila la memoria y `status` lo
+   muestra. Ningún ciclo queda abierto más de siete días sin que alguien lo
+   recuerde: lo cierra el sistema, no la memoria de una persona.
 3. **Ronda de interpretación dentro del ciclo** — el comando ya existe
    (`scripts/concilio.py interpretar`); falta que el ciclo la convoque cada
    cierto número de ciclos. *(media obra)*
@@ -129,3 +133,50 @@ ni cierre no se perfecciona: se autoengaña más rápido.
 
 Los pasos 1 y 2 son baratos y atacan la causa, no el síntoma. El 6, sin los
 anteriores, sería darle un volante nuevo a un coche sin faros.
+
+**Validación inesperada (23-10-2026):** el primer ciclo después de cerrar el
+bucle volvió a pedir, en sus puestos 1 y 2, exactamente los pasos 2 y 4 —y en
+el 3, una herramienta que ya existía—. No es que el Concilio no lea: propone
+desde lo que le duele, y lo que le duele es su propio bucle.
+
+## 6. La autonomía por peldaños (23-10-2026)
+
+El custodio pidió tres cosas que parecen una: que el proyecto se mejore solo,
+enterarse por commits y no por ruido, y que lo interrumpan solo si hay algo que
+una máquina no debe decidir. Este es el contrato que hoy cumple el sistema, y
+el que falta.
+
+**Lo que ya hace solo:**
+
+| Pieza | Qué hace | Dónde |
+|---|---|---|
+| Cierre no opcional | A los 7 días sin F5 registra «no sabemos» con evidencia y destila la memoria | `memoria.cerrar_vencidos`, F0 de `cycle.py` |
+| Dedupe | Una idea ocupa un puesto, aunque dos oráculos la escriban distinto | `propuestas.deduplicar` |
+| Regla del correo | Avisa a los 3 días, cierra a los 7; cinco motivos, ninguno inventado | `importancia.evaluar`, `notificar --si-importante` |
+
+**La regla del correo, en concreto.** Interrumpe cuando: (1) hay una decisión
+vencida, (2) dos de los últimos tres ciclos no alcanzaron quórum, (3) el último
+ciclo tiene un rechazo axiomático (AVA), (4) una propuesta elegida toca la ley
+del sistema, (5) el Concilio lleva más de siete días sin correr. Nada más. Todo
+lo demás se ve en `status` cuando el custodio quiere, no cuando al sistema le
+apetece.
+
+**Lo que no hace, y por qué.** El ciclo todavía no escribe código. Hacerlo sin
+portero (paso 4) es darle la mano a un oráculo que aún no distingue «investigar»
+de «cambiar el Concilio»; y hacerlo sin F3 en rama es dejar que un modelo toque
+`main` sin revisión. El peldaño siguiente, cuando toque, tiene tres condiciones
+no negociables:
+
+1. **Rama, nunca `main`.** El Concilio propone un diff en `concilio/<ciclo>`; el
+   custodio fusiona o descarta. Un commit que aparece solo es un commit que
+   alguien puede auditar.
+2. **Guard y pruebas verdes.** El ejecutor guardado ya bloquea lo que atenta
+   contra el historial; el diff no sale de la rama si la suite no pasa.
+3. **El canon sigue fuera.** Axiomas, invariantes, AVA y umbrales se interpretan
+   (ronda de interpretación) pero no se cambian por votación de máquinas. Es la
+   línea del §4, y es lo único que hace auditable la autonomía.
+
+El límite útil para pensar el resto: **la máquina puede administrar el código y
+cerrar su propio bucle; la persona sigue siendo la única que puede salir a
+hablar con la gente.** Automatizar lo primero no es un adorno: es lo que libera
+el tiempo de lo segundo.
