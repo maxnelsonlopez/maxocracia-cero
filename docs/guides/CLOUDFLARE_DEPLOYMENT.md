@@ -66,3 +66,23 @@ Entra a `https://tudominio.com` (o el subdominio que configuraste). El tráfico 
   (cloudflared, 90 s). Con admin, preferible servicio:
   `cloudflared service uninstall` (quita instalaciones viejas por token) y
   `cloudflared service install` (usa `config.yml` por defecto).
+
+### Anexo (27-10-2026): conector al día y la escuela que vuelve a arrancar sola
+
+- **`cloudflared` subió a 2026.10.5** (venía de 2026.3.0 y el propio binario
+  avisaba «outdated»). Vive en `C:\Users\DARKM\cloudflared\cloudflared.exe`:
+  `C:\Program Files (x86)\cloudflared\` no es escribible sin admin, así que el
+  servicio `Cloudflared` (LocalSystem) se queda con el binario viejo — inocuo,
+  Cloudflare no le ve conexiones, pero es el fantasma a retirar cuando haya admin.
+- **`MaxocraciaTunnel`** apunta al binario nuevo y deja bitácora:
+  `tunnel --config C:\Users\DARKM\.cloudflared\config-maxocracia.yml --logfile C:\Users\DARKM\cloudflared\cloudflared.log --loglevel info run`.
+  Sano = `cloudflared tunnel info 910838ac-…` con versión `2026.10.5` y 4 conexiones
+  (2×bog04, 2×mia05).
+- **`PlataformaEdu`** arranca con `python run.py` dentro de `plataforma_educativa/`
+  (carga `.env` y sirve con waitress en 127.0.0.1:5050). El `-c` inline que sacaba
+  el `SECRET_KEY` con `Select-String` se rompía por comillas anidadas: la escuela
+  llevaba caída desde el reinicio del 26-10.
+- **Aviso de vigilancia**: el chequeo público del vigía usa `urllib` y Cloudflare
+  responde **403** a ese agente de usuario aunque el túnel esté caído; un 403 del
+  borde no prueba origen vivo. Comprobación honesta: `cloudflared tunnel info`, o un
+  GET con agente de navegador esperando 200.

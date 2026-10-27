@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 Dates are ISO 8601 (YYYY-MM-DD). This changelog focuses on developer-facing changes: API, schema, DB seeds, and important operational notes.
 
+## 2026-10-27 — Operación: el conector al día y la escuela que vuelve
+
+### Corregido
+- **Túnel sin conexiones registradas**: `cloudflared` estaba en 2026.3.0 (la última es 2026.10.5), el servicio `Cloudflared` corría con un `config.yml` sin túnel y la tarea `MaxocraciaTunnel` había salido con código 0 a los segundos del arranque del 26-10; al mediodía del 27-10 `start.maxocracia.com` y `escuela.maxocracia.com` devolvían **530** en el borde. El conector 2026.10.5 quedó instalado en `C:\Users\DARKM\cloudflared\` (sin admin no se puede escribir `Program Files (x86)`), la tarea repuntada con `--logfile --loglevel info` y **4 conexiones** registradas (2×bog04, 2×mia05).
+- **`PlataformaEdu` no arrancaba** (resultado 1 desde el 26-10): el `-c` inline que extraía el `SECRET_KEY` con `Select-String` se rompía por comillas anidadas. Ahora la tarea corre `python run.py` en `plataforma_educativa/`, que carga su `.env` y sirve con waitress. Escuela en 200.
+- Verificación: `start.maxocracia.com` y `escuela.maxocracia.com` → 200; `scripts/vigia_plataformas.py` sale 0 (plaza, escuela y túnel OK; respaldo del día; 25 almas). El reporte de las 07:00 se conserva en `scratch/vigia/reporte-2026-10-27-0700.md`.
+
+### Notas Técnicas
+- **Punto ciego del vigía, declarado y sin arreglar**: Cloudflare responde **403** al `urllib` del vigía aunque el túnel esté caído, y `revisar_http` cuenta 401/403 como «viva». Esta mañana reportó «túnel: OK — 403» con cero conexiones reales. Arreglo pendiente: agente de navegador + tratar 530/502 como caído (con test guardián).
+- Guía actualizada: `docs/guides/CLOUDFLARE_DEPLOYMENT.md` §Anexo 27-10-2026. `docs/SESION_NEXT_PROMPT.md` **no** se toca: su holgura es 2.272/34.000 y el guardián exige ≥ 2.000.
+
 ## 2026-10-04 — Rama SDV-E: el estándar del Reino Natural, y el Concilio deja de leer recortado
 
 ### Añadido
