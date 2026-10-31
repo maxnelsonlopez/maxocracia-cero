@@ -190,14 +190,13 @@ npx tsc --noEmit
    prueba de conteo (17-10, `16458ed`). Queda oráculos síncronos (120 s) →
    colas/async cuando el parlamento vote de verdad.
 7. Mantener mapas y handoff al día (regla continua).
-7b. **Rondas de reflexión** (24-10, `concilio.py reflexionar`): el Concilio
-   escribe documentos con firma T13 cuando el tema no cabe en la agenda.
-   Entregables en `docs/reflexiones/2026-10-24/`. **Decidido y ejecutado
-   (24-10):** cuaderno de mitocondrias con fuentes de China y Japón
-   (`docs/theory/MITOCONDRIAS_NIVEL_0_cuaderno.md`) + notas del Nivel 0 en el
-   Cap. 1 (ed. 3.2, heurístico y sin SDV); y `docs/architecture/protocolo_simulaciones.md`
-   con umbrales **cualitativos** Q0-Q5 y Disidente *ex officio*. El correo quedó
-   activo por defecto (`CONCILIO_NOTIFICAR=siempre|importante|nunca`).
+7b. **Rondas de reflexión** (24-10, `concilio.py reflexionar`): documentos con
+   firma T13. Entregables en `docs/reflexiones/2026-10-24/`, cuaderno
+   `MITOCONDRIAS_NIVEL_0_cuaderno.md` (fuentes China/Japón) + notas del Nivel 0
+   en el Cap. 1 (ed. 3.2, sin SDV) + `protocolo_simulaciones.md` (Q0-Q5
+   cualitativos). **31-10:** `DIGNIDAD_ESCALA_CUSTODIA_cuaderno.md` — dos
+   registros, dos ejes, SDV por capas; el nivel 0 es condición, no titular. El
+   correo quedó activo por defecto (`CONCILIO_NOTIFICAR=siempre|importante|nunca`).
 8. **El Concilio se mejora a sí mismo (mandato del custodio, 09-09-2026)**:
    cada ciclo debe proponer, además de la misión votada, (a) **una mejora de
    herramientas/técnicas/know-how del propio Concilio** — navegación del canon,
@@ -257,5 +256,6 @@ línea abajo. Git guarda los hechos; esta capa guarda el estado.
 - [2026-10-17](historial/jornadas/2026-10-17.md) — cierre del bucle, las 4 piezas y el Concilio que lee el mundo (DeepSeek + Max)
 - [2026-10-23](historial/jornadas/2026-10-23.md) — el bucle se cierra solo, el correo avisa solo (DeepSeek + Max)
 - [2026-10-24](historial/jornadas/2026-10-24.md) — el Concilio escribe reflexiones, el correo se abre (DeepSeek + Max)
+- [2026-10-31](historial/jornadas/2026-10-31.md) — dignidad en escala y custodia en cascada (DeepSeek + Max)
 
 **Mantenido por**: Max + el agente de la jornada (harness) · **Próxima actualización**: al cierre de la siguiente sesión

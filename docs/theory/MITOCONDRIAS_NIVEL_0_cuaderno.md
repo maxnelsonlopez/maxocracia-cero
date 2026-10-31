@@ -303,6 +303,10 @@ explícitamente en C2 y en la redacción propuesta: el nivel 0 no tiene SDV.
    esquema SDV» o «re-indexación del corpus» sobreestimaban el coste porque
    asumían que el nivel 0 sería normativo; no lo es.
 
+4. **Lectura de conjunto:** docs/theory/DIGNIDAD_ESCALA_CUSTODIA_cuaderno.md
+   sitúa el nivel 0 dentro del SDV por capas (material, corporal, temporal,
+   relacional): condición de la capa corporal, nunca titular de dignidad.
+
 ---
 
 ## 6. Límites, sesgos y falsabilidad

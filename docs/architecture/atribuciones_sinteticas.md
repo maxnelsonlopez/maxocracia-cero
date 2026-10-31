@@ -84,11 +84,12 @@ Regla del registro: **toda atribución aquí es verificable** — cada entrada c
 - (29/8) Parlamento Educativo: umbral años↔índice votable (`parliament/educativo`, critical 60/75, CHECK 12-30, anti-flip-flop 14d, guard NaN); diseño Nemotron + propuesta MiniMax; 21 tests. `PROPUESTA_PARLAMENTO_UMBRAL_EDUCATIVO.md`.
 - (24/9) Form Cero móvil: scroll por paso + terms/privacy en pestaña nueva (`FormWizard.tsx`, `forms/cero/page.tsx`; tsc+eslint). `dc9c1b0`.
 - (25/9) Endurecimiento, 21 commits (`be47a66`…`5e66ef8`): CSP/HSTS, rate limit, revocación JWT `token_version`, webhooks fail-closed, `JWT_KEY_SEPARATION`, cuotas de oráculo y `LOG_HUMANO`.
-- (17/10) Cierre del bucle: 10 ciclos (8-9/9–15/10) sin decisión → 11 registros en `scratch/concilio/aprendizaje.jsonl`; diagnóstico del bucle abierto 39 días (4 ideas repetidas ~30 veces, varias ya hechas). Doc `docs/architecture/concilio_que_lee_el_mundo.md`: fuentes con fecha, y Jev verificado (pesos del modelo, no votos ponderados).
-- (17/10) Cinco piezas: coherencia como puerta de CI `8b4e00e`; ayuda emergente en matching `80ac230`; pantalla de repaso en la Ciudad `934f37a`; contrato de cursor + prueba de conteo `16458ed`; agenda que lee el repositorio `04c6f5e`.
+- (17/10) Cierre del bucle: 10 ciclos sin decisión → 11 registros; diagnóstico del bucle de 39 días (4 ideas repetidas ~30 veces). Doc `concilio_que_lee_el_mundo.md`: fuentes con fecha y Jev verificado.
+- (17/10) Cinco piezas: CI `8b4e00e`, ayuda en matching `80ac230`, repaso `934f37a`, cursor `16458ed`, agenda con ojos `04c6f5e`.
 - (17/10) Ronda de interpretación `517ff42`: `maxocontracts/concilio/interpretacion.py` — escucha lecturas del canon, registra minorías en `desacuerdos.jsonl`, jamás lo escribe (7 tests). SDV-E indexado en zg (741 archivos, 100%).
 - (17/10) SDV-E en la escuela: 5 guías de calle en la rama Naturaleza, 2 enlaces verificados (HTTP 200) y canal `enlaces.json`; 35 guías duplicadas retiradas (129→94 materiales). `sync_materials.py`, `test_sdv_e_escuela.py`; plataforma 195/195.
 - (23-24/10) Concilio: cierre a 7 días `4e90e2a`, dedupe `664dc2b`, correo activo `0aaea51`; F5 cerrados y cuaderno mitocondrial.
+- (31/10) Dignidad en escala y custodia en cascada: SDV por capas (corporal), dos ejes y dos registros; el nivel 0 es condición, no titular. F5 de 26 y 30/10 cerrados.
 47a0cc; F5 de 19, 20 y 23 cerrados.
 
 ### ox-alpha — "el bibliotecario de la coherencia"
