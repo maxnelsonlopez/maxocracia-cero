@@ -72,10 +72,17 @@ técnica después) y no exige nada externo.
 
 | Capa | Estructura | Estado |
 |---|---|---|
-| Materiales (guías/enlaces) | `materials.idioma TEXT NOT NULL DEFAULT 'es'`; archivos `materials/<slug>.<idioma>.md` con `idioma:` en el front-matter; `material_key = <slug>#<idioma>g<orden>` — los idiomas conviven sin pisarse y el sincronizador los trata como piezas distintas | ✅ M16 |
+| Materiales (guías/enlaces) | `materials.idioma TEXT NOT NULL DEFAULT 'es'`; archivos `materials/<slug>.<idioma>.md` con `idioma:` en el front-matter; `material_key = <slug>#<idioma>g<orden>` — los idiomas conviven sin pisarse y el sincronizador los trata como piezas distintas | ✅ M16 · **chino 31-10-2026** (12 guías `*.zh.md`) |
 | Persona | `users.idioma TEXT NOT NULL DEFAULT 'es'` (la biblioteca se sirve en el idioma de la persona; `Accept-Language` como fallback) | ✅ M16 |
-| UI (etiquetas) | Fase 2: `i18n.js` con diccionario (pocos strings; no bloquea el contenido) | 🔴 próxima |
+| UI (etiquetas) | Fase 2: `i18n.js` con diccionario (pocos strings; no bloquea el contenido) | 🟡 selector de lengua en la biblioteca (31-10-2026); falta el diccionario de etiquetas |
 | Temas/preguntas | Fase 3: tabla de textos por idioma (el árbol se traduce entero por comunidad) | 🔴 documentado |
+
+**Estado (31-10-2026)**: la Ética se lee en chino — las doce guías viven en
+`materials/etica_*.zh.md` (`idioma: zh`), la biblioteca trae selector ES · 中文 y
+`GET /api/topics/<id>/materials?lang=zh` devuelve la guía china. Falta la misma
+cobertura en otras lenguas, el diccionario de etiquetas de la UI y los **enlaces
+`zh`** (Wikipedia china: hay que verificarlos con HTTP real antes de sembrarlos,
+regla M15 — hoy el lector chino ve la guía pero no la sección "El mundo").
 
 **Regla de oro de traducción**: los agentes redactan/ayudan, **la comunidad
 traduce, el director verifica** — el canon no se delega a una máquina; y el

@@ -427,6 +427,29 @@ function submitTest() {
 // ------------------------------------------------------------------
 var libraryTopic = null;
 var libraryTopicTitle = "";
+// Lengua de la biblioteca (estructura i18n): `null` deja decidir al servidor
+// (users.idioma, por defecto es). La elección de aquí vale también para el
+// invitado —la biblioteca es lectura pública— y, con sesión, viaja al servidor.
+var libraryLang = null;
+
+function langPref() {
+  if (libraryLang) return libraryLang;
+  try { return localStorage.getItem("maxo_lib_lang") || null; } catch (e) { return null; }
+}
+
+function libraryUrl(topicId) {
+  var lang = langPref();
+  return "/api/topics/" + topicId + "/materials" + (lang ? "?lang=" + encodeURIComponent(lang) : "");
+}
+
+function chooseLibraryLanguage(lang) {
+  libraryLang = lang;
+  try { localStorage.setItem("maxo_lib_lang", lang); } catch (e) { /* sin almacenamiento, igual funciona */ }
+  if (getToken()) {
+    api("/api/me/idioma", { method: "POST", body: { idioma: lang } }).catch(function () {});
+  }
+  renderLibraryListFromServer();
+}
 
 function findTopic(topicId) {
   var found = null;
@@ -474,7 +497,7 @@ function openLibrary(topicId) {
   var topic = findTopic(topicId);
   libraryTopicTitle = topic ? topic.titulo : "";
   $("library-topic").textContent = "Lote: " + libraryTopicTitle;
-  api("/api/topics/" + topicId + "/materials").then(function (data) {
+  api(libraryUrl(topicId)).then(function (data) {
     renderLibraryList(data.materials || []);
     $("library-modal").hidden = false;
   }).catch(console.error);
@@ -484,6 +507,10 @@ function renderLibraryList(materials) {
   var html = "";
   var guias = materials.filter(function (m) { return m.tipo === "guia"; });
   var enlaces = materials.filter(function (m) { return m.tipo === "enlace"; });
+  var lang = langPref() || "es";
+  html += '<div class="lib-lang"><span class="muted">Biblioteca en:</span>' +
+    '<button class="ghost small' + (lang === "es" ? " primary" : "") + '" data-lang="es">Español</button>' +
+    '<button class="ghost small' + (lang === "zh" ? " primary" : "") + '" data-lang="zh">中文</button></div>';
   if (!materials.length) {
     html = '<p class="muted">Esta biblioteca se está sembrando. Mientras tanto, el test te lleva de la mano.</p>';
   } else {
@@ -515,6 +542,11 @@ function renderLibraryList(materials) {
       openMaterial(Number(btn.getAttribute("data-read")));
     });
   });
+  document.querySelectorAll("[data-lang]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      chooseLibraryLanguage(btn.getAttribute("data-lang"));
+    });
+  });
 }
 
 function openMaterial(materialId) {
@@ -533,7 +565,7 @@ function openMaterial(materialId) {
 
 function renderLibraryListFromServer() {
   if (!libraryTopic) return;
-  api("/api/topics/" + libraryTopic + "/materials").then(function (data) {
+  api(libraryUrl(libraryTopic)).then(function (data) {
     renderLibraryList(data.materials || []);
   });
 }

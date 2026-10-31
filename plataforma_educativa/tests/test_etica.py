@@ -16,6 +16,10 @@ from app.db import get_db
 
 # Jerga propia: prohibida en los temas 1-11 (permitida en el puente).
 _JERGA = re.compile(r"\b(VHV|TVI|SDV|Maxo\w*|EIR|Maxocracia|oráculo|oracle|INV[-\s]?|OEV)\b", re.IGNORECASE)
+# La misma jerga en chino: ni la sigla ni el nombre traducido en los temas 1-11.
+_JERGA_ZH = re.compile(
+    r"VHV|TVI|SDV|Maxo|EIR|OEV|马克苏克拉西|神谕|生命足迹向量|生命时间指数|生命尊严基础"
+)
 _MATERIALS_DIR = os.path.join(os.path.dirname(__file__), "..", "materials")
 
 
@@ -155,3 +159,46 @@ def test_etica_guides_free_of_jargon_except_bridge():
             guides += 1
             assert not _JERGA.search(content), f"{f} contiene jerga propia: {_JERGA.findall(content)}"
     assert guides == 11
+
+
+def _guias(idioma):
+    """Las guías de la Ética en un idioma (`<slug>.<idioma>.md`)."""
+    sufijo = f".{idioma}.md"
+    return sorted(
+        f for f in os.listdir(_MATERIALS_DIR)
+        if f.startswith("etica_") and f.endswith(sufijo)
+    )
+
+
+def test_etica_guides_translated_to_chinese():
+    """Fase 2 de la estructura i18n: la Ética también se lee en chino.
+
+    Guardián de la actualización de 2026-10: (1) **cobertura por tema**, no por
+    número de archivos — una guía española sin par chino es un lector que se
+    queda afuera; (2) el front-matter declara `idioma: zh` y el `tema` del
+    nombre (el sincronizador arma la clave `material_key` con esos dos datos);
+    (3) la jerga sigue prohibida en los temas 1-11 y el puente sigue nombrando
+    los siete conceptos: una traducción que se traga los nombres no es puente,
+    es un callejón.
+    """
+    es_files = _guias("es")
+    zh_files = _guias("zh")
+    assert len(es_files) == 12
+    assert sorted(f[: -len(".es.md")] for f in es_files) == sorted(
+        f[: -len(".zh.md")] for f in zh_files
+    ), "falta la traducción china de alguna guía de la Ética"
+
+    for f in zh_files:
+        with open(os.path.join(_MATERIALS_DIR, f), encoding="utf-8") as fh:
+            content = fh.read()
+        cabecera = "\n".join(content.splitlines()[:6])
+        slug = f[: -len(".zh.md")]
+        assert "idioma: zh" in cabecera, f"{f} no declara idioma: zh"
+        assert f"tema: {slug}" in cabecera, f"{f} no declara su tema"
+        if "el_idioma_de_la_ciudad" in f:
+            for term in ("VHV", "TVI", "SDV", "Maxo", "EIR", "OEV"):
+                assert term in content, f"el puente chino debe nombrar {term}"
+        else:
+            assert not _JERGA_ZH.search(content), (
+                f"{f} contiene jerga propia: {_JERGA_ZH.findall(content)}"
+            )
