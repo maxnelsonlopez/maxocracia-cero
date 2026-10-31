@@ -1,4 +1,4 @@
-# SESIÓN NEXT — Handoff de la jornada (última actualización: 17-10-2026, cierre del bucle + DeepSeek)
+# SESIÓN NEXT — Handoff de la jornada (última actualización: 31-10-2026, traducciones al chino)
 
 Documento de continuidad entre sesiones. Léelo al iniciar la próxima sesión
 antes de tocar código. Mantenlo actualizado al cerrar cada jornada.
@@ -158,10 +158,11 @@ npx tsc --noEmit
    CI), PostgreSQL cuando la comunidad real lo exija, rotación de claves (§5
    del plan). Deuda menor: pytest 8.4.2→9.x (PYSEC solo dev, salto mayor).
 
-1. **Traducciones reales (fase 2 de la estructura i18n)**: empezar por la Ética —
-   la comunidad traduce `materials/<slug>.<idioma>.md` y el director verifica
-   (el tema 12 se re-explica, no se traduce literal); UI i18n (diccionario de
-   etiquetas) luego. Doc: `ETICA_LENGUAJE_COMUN_CATEGORIA.md` §5.
+1. **Traducciones (fase 2 i18n)**: la Ética ya se lee en chino ✅ (12 guías
+   `*.zh.md` con selector en la biblioteca) y el libro chino quedó al día
+   (Caps. 9.5 y 16.5 + notas del Cap. 1; índice en `traducciones/Chinese/`);
+   faltan los enlaces `zh` verificados y la UI (etiquetas). Doc: §5 de
+   `ETICA_LENGUAJE_COMUN_CATEGORIA.md`.
 2. **El Concilio que lee el mundo** (`docs/architecture/concilio_que_lee_el_mundo.md`):
    (a) **ojos** ✅ (17-10, `04c6f5e`: la agenda abre con los últimos 20 asuntos de
    commit y cada fuente declara su edad); (b) **cierre no opcional** ✅ (23-10,

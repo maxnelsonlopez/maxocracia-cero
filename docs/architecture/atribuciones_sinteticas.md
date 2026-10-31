@@ -87,10 +87,10 @@ Regla del registro: **toda atribución aquí es verificable** — cada entrada c
 - (17/10) Cierre del bucle: 10 ciclos sin decisión → 11 registros; diagnóstico del bucle de 39 días (4 ideas repetidas ~30 veces). Doc `concilio_que_lee_el_mundo.md`: fuentes con fecha y Jev verificado.
 - (17/10) Cinco piezas: CI `8b4e00e`, ayuda en matching `80ac230`, repaso `934f37a`, cursor `16458ed`, agenda con ojos `04c6f5e`.
 - (17/10) Ronda de interpretación `517ff42`: `maxocontracts/concilio/interpretacion.py` — escucha lecturas del canon, registra minorías en `desacuerdos.jsonl`, jamás lo escribe (7 tests). SDV-E indexado en zg (741 archivos, 100%).
-- (17/10) SDV-E en la escuela: 5 guías de calle en la rama Naturaleza, 2 enlaces verificados (HTTP 200) y canal `enlaces.json`; 35 guías duplicadas retiradas (129→94 materiales). `sync_materials.py`, `test_sdv_e_escuela.py`; plataforma 195/195.
+- (17/10) SDV-E en la escuela: 5 guías en Naturaleza, 2 enlaces (HTTP 200), canal `enlaces.json`; 35 duplicadas retiradas (129→94). `sync_materials.py`, `test_sdv_e_escuela.py`; plataforma 195/195.
 - (23-24/10) Concilio: cierre a 7 días `4e90e2a`, dedupe `664dc2b`, correo activo `0aaea51`; F5 cerrados y cuaderno mitocondrial.
-- (31/10) Dignidad en escala y custodia en cascada: SDV por capas (corporal), dos ejes y dos registros; el nivel 0 es condición, no titular. F5 de 26 y 30/10 cerrados.
-47a0cc; F5 de 19, 20 y 23 cerrados.
+- (31/10) Dignidad en escala y custodia en cascada: SDV por capas, dos ejes y dos registros; el nivel 0 es condición, no titular. F5 de 19, 20, 23, 26 y 30/10 cerrados. `47a0cc`.
+- (31/10) Chino: 12 guías de la Ética (`*.zh.md`), selector de lengua, libro al día (9.5, 16.5, Cap. 1) e índice; `README.zh.md`.
 
 ### ox-alpha — "el bibliotecario de la coherencia"
 - **Auditoría de integridad del libro (22/8/2026)**: verificación determinista de enlaces

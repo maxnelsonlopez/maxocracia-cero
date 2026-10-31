@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 Dates are ISO 8601 (YYYY-MM-DD). This changelog focuses on developer-facing changes: API, schema, DB seeds, and important operational notes.
 
+## 2026-10-31 — Chino, fase 2: el libro al día y la Ética que se lee en su lengua
+
+### Añadido
+- **Libro chino al día** (`docs/book/edicion_3_dinamica/traducciones/Chinese/`): se traducen los dos capítulos que faltaban —**9.5 (SDV-S)** y **16.5 (MicroMaxocracia canónica)**, ambos de agosto de 2026— y se portan al Cap. 1 las tres adiciones posteriores a la traducción de febrero: el bloque del **Nivel 0 organelar**, la **«Precisión (Ed. 3.x)»** sobre qué se cede y la corrección de los cinco principios de §1.8. Traducción firmada por DeepSeek.
+- **Índice chino navegable** (`traducciones/Chinese/README.md`): tabla de los 23 archivos con tres rutas de lectura por interés ("si solo lees una cosa", "para usarlo en casa", "si te importa la IA"), y la nota de que el tema 12 se **re-explica**, no se traduce literal.
+- **12 guías de la Ética en chino** (`plataforma_educativa/materials/etica_*.zh.md`): la fase 2 de la estructura i18n arranca por la Ética, como estaba previsto. `idioma: zh` en el front-matter, `autor: DeepSeek`, y el puente final nombrando los siete conceptos con los nombres que ya usa el libro (生命足迹向量, 生命时间指数, 生命尊严基础, Maxo, MaxoContract, 投资与回报圈, 生命教育有机体).
+- **Selector de lengua en la biblioteca** (`static/app.js`): botones ES · 中文 en el modal de la biblioteca; la elección se guarda en `localStorage` (vale también para invitados, la biblioteca es lectura pública) y, con sesión, viaja a `users.idioma` por `POST /api/me/idioma`. Sin él, los materiales chinos quedaban sembrados pero invisibles.
+- **`README.zh.md`** con enlace de idioma desde `README.md`: entra por lo que el lector chino ya tiene (el problema de contar la vida), con puentes culturales honestos (大同, 治未病, 礼尚往来) y una tabla de términos antes del código.
+
+### Notas Técnicas
+- **Guardianes**: `tests/test_libro_traducciones.py` (cobertura capítulo a capítulo —un capítulo nuevo del libro sin traducir **rompe el test**—, los dos capítulos de 2026 con su firma, y el índice que enlaza todo) y `test_etica_guides_translated_to_chinese` (cobertura por **tema**, `idioma: zh`, y la jerga sigue prohibida en los temas 1-11 y **obligatoria** en el puente). Plataforma 196/196.
+- **Hueco declarado**: con `?lang=zh` la biblioteca sirve las 12 guías pero **no los enlaces del mundo**, que siguen en `es` (Wikipedia en español, sembrados en `schema.py`). Añadir enlaces `zh` exige verificarlos con HTTP real (regla M15): queda pendiente, no inventado.
+
 ## 2026-10-27 — Operación: el conector al día y la escuela que vuelve
 
 ### Corregido
