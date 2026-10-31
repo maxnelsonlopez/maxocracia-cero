@@ -39,7 +39,12 @@ def _ciclo(ws, cycle_id, *, ejecutable=False, quorum_ok=True, agenda="", edad_di
     if agenda:
         (directorio / "agenda_votada.md").write_text(agenda, encoding="utf-8")
     if edad_dias:
-        cuando = time.time() - edad_dias * 86_400
+        # La edad se mide contra AHORA, no contra el reloj real: si el fixture
+        # usara time.time(), el test caducaría solo al alejarse la fecha de la
+        # sesión (el 31-10 un ciclo de 13 días quedaba ANTERIOR a AHORA=23-10 y
+        # el aviso de silencio no saltaba). El fixture debe expresar "este ciclo
+        # tiene 13 días a la fecha de la evaluación", no "13 días desde hoy".
+        cuando = AHORA - edad_dias * 86_400
         os.utime(directorio, (cuando, cuando))
     return directorio
 
