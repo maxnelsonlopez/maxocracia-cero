@@ -31,9 +31,23 @@ Post-cellular ethics identifies a hierarchy of five levels where coherence can b
 
 5.  **Community Level (Second-Order Ethics):** Human communities generate greater coherences that require coordinated local sacrifices.
 
+> **Level 0 — Organellar (informational proto-ethics).** *Edition 3.2 note
+> (24-10-2026).* The ladder starts at the cell, but the eukaryotic cell is already
+> a symbiosis: the mitochondrion descends from an endogenized bacterium, keeps its
+> own genome, is inherited through the maternal line, maintains a membrane potential
+> that works as a signal, and regulates —by fusing, splitting, or being removed
+> through mitophagy— its own persistence. The apoptosis that Level 1 cites as
+> regulated sacrifice is executed, in its intrinsic pathway, from that same border.
+> This rung is named the **heuristic Level 0**: it grants no dignity and no VDF, it
+> creates no moral subjects; it only explains where the cooperate-or-die logic that
+> grounds this chapter comes from. Source notebook (China and Japan):
+> `docs/theory/MITOCONDRIAS_NIVEL_0_cuaderno.md`.
+
 ### A Crucial Distinction
 
 **Important: people are not "social cells."** Each person is already a complete ethical level—an organism with consciousness, dignity, and its own agency. Community ethics does not reduce individuals to disposable components, but is built *upon* the dignity and autonomy of beings who already possess full reflexive ethics.
+
+**Precision (Ed. 3.x, addition):** what is yielded is not one's own VDF, but the freedom to externalize costs onto another's floor. The community holds no claim over anyone's VDF: its good functioning consists in each person holding up the floor of the others. The image of apoptosis is kept out of biological honesty —every process has an end—, but it is neither a duty of the healthy nor a destiny for the dissenter: the trigger is never a worldview (T12, T15). The borderline cases where the axioms fall silent are not legislated here; they belong to the Existential Dilemma Committees (Ch. 13 §13.13), which hold the question without precedent.
 
 Maxocracy transfers this logic to civilization. If we want sustainable "social health" to emerge (a higher level of organization), individual components (people, corporations, institutions) must accept being part of a greater coherence. Freedom does not disappear, but changes in quality: it ceases to be the freedom to *do anything* (like the cancer cell) and becomes the freedom to *consciously participate* in a system that guarantees life for all.
 
@@ -98,15 +112,17 @@ We propose exploring governance models based on **Loyalty to Truth** and **Vital
 
 ## 1.8 Synthesis: An Ethics That Scales
 
-Multicellular life works because autonomy is sacrificed at the base so that it can exist at higher levels. Ethics is not born in the cell, but in the coherence that contains it. From there, it unfolds toward organs, systems, organisms, and communities, always broadening the horizon of responsibility.
+Multicellular life works because autonomy is sacrificed at the base so that it can exist at higher levels. Ethics is not born in the cell, but in the coherence that contains it. And that coherence begins before the cell: the eukaryotic cell is already a symbiosis (Edition 3.2 note, Level 0). From there, it unfolds toward organs, systems, organisms, and communities, always broadening the horizon of responsibility.
 
 The fundamental principles can be summarized as follows:
 
 - Ethics **emerges** at every level where coherence exists that can be preserved or destroyed.
-- Autonomy is sacrificed *below* so that it can exist *above*.
+- Autonomy is sacrificed *below* so that it can exist *above*: what is yielded is the freedom to externalize onto another's floor, never one's own VDF.
 - Each level **inherits and expands** the ethics of the lower level, never eliminating it.
 - Ethics is **contextual and regulatory**, not absolute nor homogeneous.
-- Global coherence is worth more than local freedom in irreversible environments.
+- Global coherence is worth more than local freedom *to externalize* in irreversible environments.
+
+Put positively: with the floor secured for everyone, each person can devote themselves to holding up the floor of the others.
 
 ## 1.9 Conclusion: An Invitation to Build
 
