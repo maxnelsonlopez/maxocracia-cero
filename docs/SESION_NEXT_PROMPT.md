@@ -121,7 +121,12 @@ npx tsc --noEmit
    `*.zh.md` con selector en la biblioteca) y el libro quedó al día en chino **y
    en inglés** (Caps. 9.5 y 16.5 + notas del Cap. 1; índices en
    `traducciones/`); faltan los enlaces `zh` verificados y la UI (etiquetas).
-   Doc: §5 de `ETICA_LENGUAJE_COMUN_CATEGORIA.md`.
+   Doc: §5 de `ETICA_LENGUAJE_COMUN_CATEGORIA.md`. **Dos cabos sueltos con
+   material listo**: la revisión nativa del chino
+   (`docs/guides/REVISION_NATIVA_ZH.md`, 148 líneas) y la **decisión de siglas**
+   (`docs/architecture/DECISION_SIGLAS_2026-11-01.md`): el inglés renombró
+   VHV/SDV/TVI a VFV/VDF/IVT; el inventario recomienda canonizar (600 ediciones
+   únicas) frente a mantener un mapa en 7 sitios que ningún test vigila.
 2. **El Concilio que lee el mundo** (`docs/architecture/concilio_que_lee_el_mundo.md`):
    (a) **ojos** ✅ (17-10, `04c6f5e`: la agenda abre con los últimos 20 asuntos de
    commit y cada fuente declara su edad); (b) **cierre no opcional** ✅ (23-10,
