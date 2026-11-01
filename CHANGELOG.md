@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 
 Dates are ISO 8601 (YYYY-MM-DD). This changelog focuses on developer-facing changes: API, schema, DB seeds, and important operational notes.
 
+## 2026-11-01 — El Concilio recupera cuatro fichas y el handoff sale del techo
+
+### Corregido
+- **El Concilio leía 25 de 29 fichas del registro** (`maxocontracts/concilio/canon.py`): `_FICHA_RE` solo reconocía fechas simples (`(12/8)`), así que descartaba en silencio toda entrada con rango —`(7-8/8)` Ola 4 El Puente, `(11-12/8)` gobernanza, `(23-24/10)`— y la de apertura `(previo)` Teoría SDV. Cuatro fichas, ~580 chars, existían en el archivo y **no** en el corpus. El patrón admite ahora `previo` y rangos: el ledger C1 sirve **29/29 fichas (5.026 chars)** sin recorte.
+- **Guardián**: `test_el_ledger_destilado_no_tiene_lineas_invisibles` compara la sección destilada contra el predicado real del lector: cualquier línea que no sea ficha ni nota `>` es una línea muerta y rompe el test. Es el guardián que encontró el bug y el que impide que una destilación futura vuelva a soltar fragmentos.
+
+### Cambiado
+- **El handoff sale del techo (31.803 → 16.184 chars, holgura 17.816)**: la tabla de 46 hitos con evidencia y commits (17.202 chars, 54 % del archivo) salió verbatim a `docs/historial/briefing_por_hitos.md`. En su lugar quedan el estado vivo y **cinco residuales** (lo único abierto de verdad: plantillas domésticas y escala vecinal, SDV-E en el motor, Red de Apoyo v2, Semana de la Verdad, producción).
+- **El mapa de hitos, en dos capas**: el Concilio no puede leer 18k de historia (dejaba el presupuesto al 99,2 %), pero tampoco puede perder el mapa —re-propuso cuatro ideas ya hechas durante 39 días—. Entra `docs/historial/briefing_indice.md` (4.730 chars, una línea por familia de obra) al corpus con tope 6.000, y la tabla completa queda archivada. Presupuesto: **198.089 de 213.000 (margen 14.911**, antes 4.095).
+- **Jornada archivada** (`docs/historial/jornadas/2026-11-01.md`) e índice de la bitácora al día.
+
+### Añadido
+- **`docs/guides/REVISION_NATIVA_ZH.md`**: hoja de 148 líneas para que una persona que lee chino revise en una tarde las 12 guías de la Ética y los dos capítulos nuevos del libro. Los tests verifican estructura (cobertura, `idioma: zh`, jerga); **el significado no lo verifica ningún test**, y el director no lee chino. Incluye tabla de términos, seis decisiones discutibles del traductor y checklist de diez preguntas.
+
+### Notas Técnicas
+- **Auditoría de relojes de pared en la suite**: 0 rojos, 0 amarillos. La bomba de `test_concilio_importancia` (arreglada el 31-10) era el único caso real; el resto inyecta el reloj, mide con deltas relativos o usa centinelas 2020/2099. Verificado ejecutando los 18 archivos señalados (232 pasan, 1 omitido).
+- **Cuatro delegaciones en la jornada, con una regla**: se delega lo mecánico y lo adversarial, nunca la decisión. La auditoría del corpus encontró dos trampas de esta misma sesión (jornada apuntada sin crear, archivo de 18k en carpeta sin guardián) antes del commit.
+
 ## 2026-10-31 — Chino, fase 2: el libro al día y la Ética que se lee en su lengua
 
 ### Añadido
