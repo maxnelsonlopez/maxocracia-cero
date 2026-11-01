@@ -90,7 +90,7 @@ Regla del registro: **toda atribución aquí es verificable** — cada entrada c
 - (17/10) SDV-E en la escuela: 5 guías en Naturaleza, 2 enlaces (HTTP 200), canal `enlaces.json`; 35 duplicadas retiradas (129→94). `sync_materials.py`, `test_sdv_e_escuela.py`; plataforma 195/195.
 - (23-24/10) Concilio: cierre a 7 días `4e90e2a`, dedupe `664dc2b`, correo activo `0aaea51`; F5 cerrados y cuaderno mitocondrial.
 - (31/10) Dignidad en escala y custodia en cascada: SDV por capas, dos ejes y dos registros; el nivel 0 es condición, no titular. F5 de 19, 20, 23, 26 y 30/10 cerrados. `47a0cc`.
-- (31/10) Chino: 12 guías de la Ética (`*.zh.md`), selector de lengua, libro al día (9.5, 16.5, Cap. 1) e índice; `README.zh.md`.
+- (31/10) Chino e inglés: 12 guías de la Ética (`*.zh.md`), selector de lengua, libro al día (9.5, 16.5, Cap. 1) con índices; `README.zh.md`.
 
 ### ox-alpha — "el bibliotecario de la coherencia"
 - **Auditoría de integridad del libro (22/8/2026)**: verificación determinista de enlaces

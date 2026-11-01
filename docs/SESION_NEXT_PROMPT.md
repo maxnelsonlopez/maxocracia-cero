@@ -159,10 +159,10 @@ npx tsc --noEmit
    del plan). Deuda menor: pytest 8.4.2→9.x (PYSEC solo dev, salto mayor).
 
 1. **Traducciones (fase 2 i18n)**: la Ética ya se lee en chino ✅ (12 guías
-   `*.zh.md` con selector en la biblioteca) y el libro chino quedó al día
-   (Caps. 9.5 y 16.5 + notas del Cap. 1; índice en `traducciones/Chinese/`);
-   faltan los enlaces `zh` verificados y la UI (etiquetas). Doc: §5 de
-   `ETICA_LENGUAJE_COMUN_CATEGORIA.md`.
+   `*.zh.md` con selector en la biblioteca) y el libro quedó al día en chino **y
+   en inglés** (Caps. 9.5 y 16.5 + notas del Cap. 1; índices en
+   `traducciones/`); faltan los enlaces `zh` verificados y la UI (etiquetas).
+   Doc: §5 de `ETICA_LENGUAJE_COMUN_CATEGORIA.md`.
 2. **El Concilio que lee el mundo** (`docs/architecture/concilio_que_lee_el_mundo.md`):
    (a) **ojos** ✅ (17-10, `04c6f5e`: la agenda abre con los últimos 20 asuntos de
    commit y cada fuente declara su edad); (b) **cierre no opcional** ✅ (23-10,
