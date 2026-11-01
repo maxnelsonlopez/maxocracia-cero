@@ -176,6 +176,36 @@ def test_cada_jornada_archivada_cabe_en_su_tope():
         )
 
 
+def test_el_archivo_del_briefing_cabe_y_su_indice_esta_en_el_canon():
+    """El briefing por hitos no es un ático sin guardián.
+
+    El 01-11-2026 la tabla de 48 hitos (17.202 chars) salió del handoff. Su
+    versión completa se archiva en `docs/historial/briefing_por_hitos.md` —para
+    lectura humana— y el Concilio lee el **índice** (`briefing_indice.md`), que
+    es lo único que cabe en el presupuesto. Las dos mitades necesitan guardián:
+    el índice, contra el crecimiento silencioso; la tabla, contra la deriva de un
+    archivo que el handoff promete y ya no vigila el corpus.
+    """
+    from maxocontracts.concilio.canon import CANON_FILES
+
+    tablas = dict(CANON_FILES)
+    indice_ruta = "docs/historial/briefing_indice.md"
+    tabla_ruta = "docs/historial/briefing_por_hitos.md"
+
+    assert indice_ruta in tablas, "el índice salió del corpus: el Concilio vuelve a no saber qué está hecho"
+    for ruta, tope in ((indice_ruta, tablas[indice_ruta]), (tabla_ruta, 21_000)):
+        archivo = REPO / ruta
+        assert archivo.exists(), f"{ruta} no existe y el handoff apunta a él"
+        n = len(archivo.read_text(encoding="utf-8"))
+        assert n <= tope, f"{ruta} pesa {n} chars y su tope es {tope}"
+        assert tope - n >= 1_000, (
+            f"{ruta}: holgura {tope - n} sobre el tope: destilar, no ampliar"
+        )
+
+    handoff = (REPO / "docs" / "SESION_NEXT_PROMPT.md").read_text(encoding="utf-8")
+    assert "briefing_indice.md" in handoff, "el handoff no dice dónde está el índice de hitos"
+
+
 def test_el_ledger_deepseek_conserva_las_huellas():
     """Destilar es comprimir, no amputar: cada ficha guarda fecha, obra y huella.
 
@@ -202,6 +232,39 @@ def test_el_ledger_deepseek_conserva_las_huellas():
     )
     for testigo in ("guide_bp", "seed_cohorte_cero", "skills.py", "tree.py", "FormWizard"):
         assert testigo in seccion, f"el ledger perdió la obra testigo '{testigo}'"
+
+
+def test_el_ledger_destilado_no_tiene_lineas_invisibles():
+    """Lo que no es ficha ni nota `>` no llega al Concilio: es una línea muerta.
+
+    `canon._leer_ledger` sirve a F1/F2 solo las líneas que empiezan por `>` o las
+    fichas con fecha (`- (d/m…`). Cualquier otra línea de la sección destilada
+    existe en el archivo y **no** en el corpus: el Concilio delibera sin ella y
+    nadie se entera. El 31-10-2026 apareció una huérfana de una destilación
+    anterior —`47a0cc; F5 de 19, 20 y 23 cerrados`— que había perdido su prefijo:
+    este guardián la habría cazado el día que se escribió.
+
+    No es cosmética: una destilación que suelta fragmentos no comprime, amputa.
+    """
+    from maxocontracts.concilio.canon import _FICHA_RE  # el predicado del lector
+
+    texto = (REPO / "docs" / "architecture" / "atribuciones_sinteticas.md").read_text(
+        encoding="utf-8"
+    )
+    inicio = texto.find("### DeepSeek")
+    assert inicio != -1
+    fin = texto.find("\n### ", inicio + 10)
+    seccion = texto[inicio : fin if fin != -1 else inicio + 8_000]
+    con_contenido = [
+        ln for ln in seccion.splitlines() if ln.strip() and not ln.startswith("### ")
+    ]
+    invisibles = [
+        ln for ln in con_contenido if not (ln.startswith(">") or _FICHA_RE.match(ln))
+    ]
+    assert not invisibles, (
+        "el Concilio no lee estas líneas del ledger (no son ficha ni nota `>`): "
+        + " | ".join(ln.strip()[:70] for ln in invisibles)
+    )
 
 
 def test_el_tag_pre_ledger_resuelve_en_git():

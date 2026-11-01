@@ -33,6 +33,14 @@ CANON_FILES: List[Tuple[str, int]] = [
     ("docs/architecture/maxocontracts/FUNDAMENTOS_CONCEPTUALES.md", 40_000),
     ("docs/architecture/requisitos_fase2_ola4.md", 40_000),
     ("docs/SESION_NEXT_PROMPT.md", 34_000),
+    # El briefing por hitos salió del handoff el 01-11-2026 (17.202 chars de tabla
+    # histórica que ahogaban el §2). Al Concilio no se le puede quitar el mapa de
+    # lo construido —re-propuso cuatro ideas ya hechas durante 39 días por no
+    # tenerlo—, pero tampoco caben 18k en el presupuesto: entra su **índice**
+    # (una línea por familia de obra, ~4.7k) y la tabla completa queda archivada
+    # en `docs/historial/briefing_por_hitos.md` para lectura humana. Crecer aquí
+    # rompe `test_el_archivo_del_briefing_cabe_y_su_indice_esta_en_el_canon`.
+    ("docs/historial/briefing_indice.md", 6_000),
     # El registro de atribuciones CRECE por diseño: su propio §3 obliga a cada
     # sesión con obra verificable a añadir su entrada. Su tope sube de 45k a 56k
     # el 16-09-2026 — medía 46.920 chars y `_read_head` recortaba 1.920 POR LA
@@ -136,7 +144,14 @@ PERFILES: Dict[str, Dict[str, object]] = {
     "esencial": {"tope_default": 40_000},
 }
 
-_FICHA_RE = re.compile(r"^-\s*\(\d{1,2}/\d{1,2}[^)]*\)")
+_FICHA_RE = re.compile(r"^-\s*\((?:previo|\d{1,2}(?:-\d{1,2})?/\d{1,2})[^)]*\)")
+# Por qué el patrón admite rangos y `previo` (corregido 01-11-2026): el lector
+# solo reconocía fechas simples `(12/8)`. El registro usa además rangos
+# `(7-8/8)`, `(11-12/8)`, `(23-24/10)` y la entrada de apertura `(previo)`, así
+# que cuatro fichas —entre ellas la Teoría SDV coautorada y la Ola 4 El Puente—
+# quedaban **fuera del corpus en silencio**: estaban en el archivo y no en lo que
+# delibera el Concilio. Lo caza `tests/test_canon_audit.py::
+# test_el_ledger_destilado_no_tiene_lineas_invisibles`.
 
 
 def _leer_ledger(root_path: Path, max_chars: int) -> str:
