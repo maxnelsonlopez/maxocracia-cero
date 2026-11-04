@@ -7,6 +7,15 @@ antes de tocar código. Mantenlo actualizado al cerrar cada jornada.
 
 ## 1. Prompt para Max (pegar en la próxima sesión)
 
+**04-11-2026 — Escuela en el bolsillo (lo más reciente).** El currículo está en
+`docs/theory/ESCUELA_EN_EL_BOLSILLO.md`; el cuaderno 0 (A5, 22 págs., 7 lecciones) y el
+Anexo A de tablas (A5, 18 págs., 14 tablas calculadas por `generar_tablas.py`) viven en
+`escuela_bolsillo/`, con guardianes en `tests/test_escuela_bolsillo.py` y
+`tests/test_tablas.py`. Siguiente: revisión técnica de salud y seguridad, cuaderno 1
+(lectura inicial, 20–30 lecciones), niveles 2–3 y prueba con niños. El motor editorial
+(`--size a5`, `--ragged`) está FUERA del repo, en `~/.dsh/skills/editorial-pdf`, y no está
+versionado: si se toca, correr `test_bookkit.py`.
+
 > Continuamos la Maxocracia desde donde quedamos (ver `docs/SESION_NEXT_PROMPT.md`).
 > Contexto: Fase 2 — Ola 4 "El Puente", versión 5.6+. **EL CONCILIO DE ORÁCULOS
 > SINTÉTICOS EXISTE, DESPIERTA SOLO Y APRENDE** (jornadas 03-09 a 09-09-2026):
