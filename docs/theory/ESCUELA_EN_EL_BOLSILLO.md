@@ -142,6 +142,11 @@ Hecho:
 
 - `escuela_bolsillo/cuaderno_00.md` + PDF A5 de 22 páginas (7 lecciones, respuestas, mapa
   de progreso, página de seguridad, nota para quien acompaña).
+- `escuela_bolsillo/tablas_00.md` + PDF A5 de 18 páginas: **Anexo A**, catorce tablas de
+  referencia (sumar, restar, multiplicar, dividir, fracciones, decimales con tres cifras,
+  enteros, verdad, cuadrados, medidas, alfabeto, meses, fórmulas y conectores). Se generan
+  con `generar_tablas.py` —ningún número se escribe a mano— y las vigila
+  `tests/test_tablas.py`.
 - Formato A5 en el motor editorial (`--size a5`), pensado para imprimir dos páginas por
   hoja A4 y grapar al centro.
 

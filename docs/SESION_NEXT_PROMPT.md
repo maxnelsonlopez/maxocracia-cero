@@ -58,7 +58,7 @@ antes de tocar código. Mantenlo actualizado al cerrar cada jornada.
 - **Semana de la Verdad**: protocolo escrito; falta la ejecución humana.
 - **Producción**: la escuela corre B1 (redesplegar) y la federación espera 4 interruptores del hosting.
 
-- **Escuela en el bolsillo** (04-11-2026): el cuaderno 0 está escrito y compuesto —`escuela_bolsillo/` (A5, 22 págs., 7 lecciones) + `docs/theory/ESCUELA_EN_EL_BOLSILLO.md` (10 capacidades, 6 cuadernos, 3 niveles, lección de 6 pasos)—; guardián en `tests/test_escuela_bolsillo.py` (7 verdes). El formato A5 vive en la skill `editorial-pdf` (`--size a5`, `--ragged`, `test_bookkit.py`).
+- **Escuela en el bolsillo** (04-11-2026): el cuaderno 0 está escrito y compuesto —`escuela_bolsillo/` (A5: cuaderno de 22 págs. con 7 lecciones + Anexo A de 18 págs. con 14 tablas generadas por código) + `docs/theory/ESCUELA_EN_EL_BOLSILLO.md` (10 capacidades, 6 cuadernos, 3 niveles, lección de 6 pasos)—; guardián en `tests/test_escuela_bolsillo.py` (7 verdes). El formato A5 vive en la skill `editorial-pdf` (`--size a5`, `--ragged`, `test_bookkit.py`).
 
 **Decisiones canónicas a respetar:**
 - **La teoría (libro) tiene prioridad**: T0-T15 son canónicos; T16=Minimizar Daño, T17=Reciprocidad

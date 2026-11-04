@@ -556,5 +556,6 @@ Este cuaderno está pensado para que un niño pueda usarlo solo, pero también f
 - Si el niño no quiere contar algo personal, está bien. Los ejercicios no lo necesitan.
 - Las respuestas están al final: úsalas para conversar, no para corregir.
 - Los contenidos de salud y seguridad son orientativos. Ante una situación de riesgo, busca ayuda profesional.
+- El **Anexo A · Tablas** acompaña a este cuaderno: sumas, divisiones, fracciones, enteros, verdad, medidas. Se consulta, no se lee.
 
 Si trabajas con varios niños, cada uno puede ir a su ritmo: las lecciones no dependen unas de otras.
