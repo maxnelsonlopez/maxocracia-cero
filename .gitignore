@@ -187,3 +187,6 @@ comun.db
 scratch/
 # zg (zvec-grep): indices locales, nunca se commitean
 .zvec-grep/
+
+# Previews del motor editorial (se regeneran con --preview)
+escuela_bolsillo/preview/

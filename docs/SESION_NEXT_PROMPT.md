@@ -1,4 +1,4 @@
-# SESIÓN NEXT — Handoff de la jornada (última actualización: 31-10-2026, traducciones al chino)
+# SESIÓN NEXT — Handoff de la jornada (última actualización: 04-11-2026, escuela en el bolsillo)
 
 Documento de continuidad entre sesiones. Léelo al iniciar la próxima sesión
 antes de tocar código. Mantenlo actualizado al cerrar cada jornada.
@@ -58,6 +58,8 @@ antes de tocar código. Mantenlo actualizado al cerrar cada jornada.
 - **Semana de la Verdad**: protocolo escrito; falta la ejecución humana.
 - **Producción**: la escuela corre B1 (redesplegar) y la federación espera 4 interruptores del hosting.
 
+- **Escuela en el bolsillo** (04-11-2026): el cuaderno 0 está escrito y compuesto —`escuela_bolsillo/` (A5, 22 págs., 7 lecciones) + `docs/theory/ESCUELA_EN_EL_BOLSILLO.md` (10 capacidades, 6 cuadernos, 3 niveles, lección de 6 pasos)—; guardián en `tests/test_escuela_bolsillo.py` (7 verdes). El formato A5 vive en la skill `editorial-pdf` (`--size a5`, `--ragged`, `test_bookkit.py`).
+
 **Decisiones canónicas a respetar:**
 - **La teoría (libro) tiene prioridad**: T0-T15 son canónicos; T16=Minimizar Daño, T17=Reciprocidad
   Justa (renumerados desde "T7"/"T9" de ingeniería). No reintroducir T9=Reciprocidad.
@@ -107,6 +109,8 @@ npx tsc --noEmit
 ```
 
 ## 4. Pendientes priorizados
+
+**Escuela en el bolsillo (prioridad de Max, 04-11-2026)**: el cuaderno 0 es el piloto; siguen la revisión técnica de salud/seguridad, el cuaderno 1 (lectura inicial, 20–30 lecciones), los niveles 2–3 y la prueba con niños. Referencias: `escuela_bolsillo/README.md` y `docs/theory/ESCUELA_EN_EL_BOLSILLO.md`.
 
 **La rama educativa M1-M16 está CERRADA (30-08-2026)** — identidad federada OEV implementada y blindada, Ciudad del Saber (M14), **Biblioteca de la Ciudad** (M15) y **la categoría Ética en lenguaje común (M16)** vivos en la plataforma. Lo que sigue:
 
@@ -227,5 +231,6 @@ línea abajo. Git guarda los hechos; esta capa guarda el estado.
 - [2026-10-24](historial/jornadas/2026-10-24.md) — el Concilio escribe reflexiones, el correo se abre (DeepSeek + Max)
 - [2026-10-31](historial/jornadas/2026-10-31.md) — dignidad en escala y custodia en cascada (DeepSeek + Max)
 - [2026-11-01](historial/jornadas/2026-11-01.md) — el ledger que el Concilio no leía, el libro en inglés y el briefing archivado (DeepSeek + Max)
+- [2026-11-04](historial/jornadas/2026-11-04.md) — la escuela en el bolsillo y la revisión del motor editorial (DeepSeek + Max)
 
 **Mantenido por**: Max + el agente de la jornada (harness) · **Próxima actualización**: al cierre de la siguiente sesión

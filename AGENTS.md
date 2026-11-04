@@ -33,6 +33,9 @@ Conceptos clave: **Axioma 0** — Directiva Mayor: "resolver nuestras necesidade
   (pilares A-L, incluye votación, parlamento, atribuciones sintéticas e invitaciones).
   **`architecture/mapa_frontend_ola4.md`**: páginas → blueprints + secciones desconectadas.
   **`docs/SESION_NEXT_PROMPT.md`**: handoff entre sesiones (estado, pendientes, prompt de continuidad).
+- `escuela_bolsillo/` — suplementos imprimibles de educación funcional (A5). `cuaderno_00.md`
+  + PDF, generados con la skill `editorial-pdf`. Currículo en `docs/theory/ESCUELA_EN_EL_BOLSILLO.md`;
+  guardián en `tests/test_escuela_bolsillo.py` (seis pasos por lección, respuestas, seguridad).
 - `tests/` — ~40 archivos pytest con `conftest.py` y `INSTRUCCIONES_TESTS.md`.
 - `scripts/` — migraciones, seeds, `list_routes.py`, `local_oracle.py`, `verify_setup.py`.
 - `simulator/` — Nexus Simulator (VHV interactivo). `seeds/`, `migrations/`, `data-model/`, `dashboard-spec/`.
