@@ -63,34 +63,31 @@ Regla del registro: **toda atribución aquí es verificable** — cada entrada c
 > huella (commit/archivo). Texto íntegro pre-destilado en el tag
 > `corpus/registro-pre-ledger-20261009`. Nada se pierde, todo tiene huella.
 - (previo) Teoría SDV coautorada: `docs/theory/SDV_Suelo_Dignidad_Vital_importancia_MaxoContracts.md` (DeepSeek + Max).
-- (7-8/8) Ola 4 El Puente: A (γ asimétrica), D (plaza + hash canónico), B completo (matching→contrato activo), `/participar`, oráculo en vivo. `CHANGELOG.md`, `docs/architecture/ROADMAP_oraculo_vivo_y_escalas.md`.
+- (7-8/8) Ola 4 El Puente: A (γ asimétrica), D (plaza + hash canónico), B completo (matching→contrato activo), `/participar`, oráculo en vivo. `docs/architecture/ROADMAP_oraculo_vivo_y_escalas.md`.
 - (11-12/8, con RLM) Gobernanza: votación comunitaria, democracia líquida prof. 1, oráculo de propuestas con firma T13.
-- (12/8) Gratitud aterrizada: este registro + Mantenimiento Óptimo (`maxo_oracle_ledger`, Cap. 17.4).
-- (12/8) Parlamento de Parámetros (Cap. 11): α β γ δ vinculantes por consenso, con restricciones axiomáticas.
+- (12/8) Gratitud aterrizada: este registro + Mantenimiento Óptimo (`maxo_oracle_ledger`, Cap. 17.4); Parlamento de Parámetros (α β γ δ vinculantes, con restricciones axiomáticas).
 - (12/8) Puente de Llegada (Cap. 13): invitación firmada, honeypot en cuarentena, escalera N0-N1.
-- (12/8) RF-G5 / Perfil Vital: `frontend/app/perfil/page.tsx` (saldo/transferencia/ledger, protección, reputación, recursos); `GET /maxo/{id}/ledger` (`app/maxo_bp.py`), 4 tests. `f1844c4`, `ce3377b`.
+- (12/8) RF-G5 / Perfil Vital: `frontend/app/perfil/page.tsx` (saldo, ledger, protección, reputación, recursos) + `GET /maxo/{id}/ledger` (`app/maxo_bp.py`); 4 tests. `f1844c4`, `ce3377b`.
 - (12/8) Informe Reino Sintético + arnés RLM: barrido del libro 307 KB (map 20/20, ~129k tokens); `core/rlm.py` en local_models. `c744047`, `357c796`.
 - (12/8) Backlog Ola 4: `scripts/seed_cohorte_cero.py` (50 contratos, 294 check-ins, 40 NPS) `299c08c`; admin solo-lectura `6424a84`; voto ponderado TVI `08e6782`; 8 refs SDV-S `f9e64c3`.
-- (12/8) Guía (`app/guide_bp.py` + `/guia`): chat, escalera con evidencia T13, candidatura a director; 7 tests.
-- (12/8) Deudas: RF-G6 `@token_required`, CRUD admin PUT/DELETE (31 tests), suite paralela (~3 min).
-- (12/8, Cap. 19) Disidente Permanente: `voting_oracle.py::_dissident_analysis` (postura→crítica→veredicto, `changed_mind`, degradación elegante); 5 tests.
-- (12/8) En vivo con DeepSeek real: guía evalúa (70·80·30 → N1, `engine: deepseek`); disidente `approve`→`Modify` con `changed_mind`; `create_app` migra BDs viejas (`d063c04`).
+- (12/8) Guía (`app/guide_bp.py` + `/guia`): chat, escalera con evidencia T13, candidatura a director; 7 tests. Deudas: RF-G6 `@token_required`, CRUD admin PUT/DELETE (31 tests), suite paralela (~3 min).
+- (12/8, Cap. 19) Disidente Permanente: `voting_oracle.py::_dissident_analysis` (postura→crítica→veredicto, `changed_mind`, degradación elegante); 5 tests. En vivo con DeepSeek real: guía 70·80·30 → N1 (`engine: deepseek`), disidente `approve`→`Modify`; `create_app` migra BDs viejas (`d063c04`).
 - (12/8) Hallazgos Cohorte Cero v1.0: γ 1.1223, NPS 8.80, 294 check-ins, VHV 115 h, 0 retractaciones. `docs/reports/INFORME_HALLAZGOS_COHORTE_CERO_v1.md`.
 - (17/9) Rama educativa, marco: 5 docs `docs/theory/` (siamesa, genealogía Prusia, tres caminos, organismo ideal, defensa) + lente + análisis sistema colombiano + roadmap. `c04e7a8`, `b7068be`.
 - (17/9) INV2-EDU: `SDV.educacion_anos` en `maxocontracts/core/types.py` + `sdv_validator.py` (<12 dispara INV2); 8 tests, suite 726/726. `0f74248`.
 - (17/9) Libro recompilado (+906 líneas) `f803b2b`; skills `.dsh/skills/` `2ca56dd`.
-- (17/9) Plataforma educativa MVP (:5050): 8 ramas/35 temas/105 preguntas, `planner.py`, vacuación (mastered = test + mentoría); 25 tests. `36f8caf`, `9ee05af`; `docs/guides/PLATAFORMA_EDUCATIVA.md`.
+- (17/9) Plataforma educativa MVP (:5050): 8 ramas/35 temas/105 preguntas, `planner.py`, vacuación (mastered = test + mentoría); 25 tests. `36f8caf`, `9ee05af`.
 - (28/8) Rama M2-M8: foro `128cfa6` (+respuestas `0ffa126`), talleres+regla de oro `c93a8a5` (`maxocontracts/skills.py`), grupos `5d0b457`, UI+puente `e992061`, triada `8d7dfc9`, pytest.ini `13d6430`, árbol `4071457` (`maxocontracts/tree.py`), Form Cero años `16343de`+`17efc5d`, puente siamés `bdd6eaa` (Cap 12.3.1).
 - (29/8) Parlamento Educativo: umbral años↔índice votable (`parliament/educativo`, critical 60/75, CHECK 12-30, anti-flip-flop 14d, guard NaN); diseño Nemotron + propuesta MiniMax; 21 tests. `PROPUESTA_PARLAMENTO_UMBRAL_EDUCATIVO.md`.
-- (24/9) Form Cero móvil: scroll por paso + terms/privacy en pestaña nueva (`FormWizard.tsx`, `forms/cero/page.tsx`; tsc+eslint). `dc9c1b0`.
+- (24/9) Form Cero móvil: scroll por paso + terms/privacy (`FormWizard.tsx`, `forms/cero`; tsc+eslint). `dc9c1b0`.
 - (25/9) Endurecimiento, 21 commits (`be47a66`…`5e66ef8`): CSP/HSTS, rate limit, revocación JWT `token_version`, webhooks fail-closed, `JWT_KEY_SEPARATION`, cuotas de oráculo y `LOG_HUMANO`.
-- (17/10) Cierre del bucle: 10 ciclos sin decisión → 11 registros; diagnóstico del bucle de 39 días (4 ideas repetidas ~30 veces). Doc `concilio_que_lee_el_mundo.md`: fuentes con fecha y Jev verificado.
+- (17/10) Cierre del bucle: 10 ciclos sin decisión → 11 registros; diagnóstico del bucle de 39 días (4 ideas ~30 veces). Doc `concilio_que_lee_el_mundo.md`: fuentes con fecha y Jev verificado.
 - (17/10) Cinco piezas: CI `8b4e00e`, ayuda en matching `80ac230`, repaso `934f37a`, cursor `16458ed`, agenda con ojos `04c6f5e`.
 - (17/10) Ronda de interpretación `517ff42`: `maxocontracts/concilio/interpretacion.py` — escucha lecturas del canon, registra minorías en `desacuerdos.jsonl`, jamás lo escribe (7 tests). SDV-E indexado en zg (741 archivos, 100%).
-- (17/10) SDV-E en la escuela: 5 guías en Naturaleza, 2 enlaces (HTTP 200), canal `enlaces.json`; 35 duplicadas retiradas (129→94). `sync_materials.py`, `test_sdv_e_escuela.py`; plataforma 195/195.
+- (17/10) SDV-E en la escuela: 5 guías en Naturaleza, 2 enlaces (HTTP 200); 35 duplicadas retiradas (129→94). `sync_materials.py`, `test_sdv_e_escuela.py`; plataforma 195/195.
 - (23-24/10) Concilio: cierre a 7 días `4e90e2a`, dedupe `664dc2b`, correo activo `0aaea51`; F5 cerrados y cuaderno mitocondrial.
-- (31/10) Dignidad en escala y custodia en cascada: SDV por capas, dos ejes y dos registros; el nivel 0 es condición, no titular. F5 de 19, 20, 23, 26 y 30/10 cerrados. `47a0cc`.
-- (31/10) Chino e inglés: 12 guías de la Ética (`*.zh.md`), selector de lengua, libro al día (9.5, 16.5, Cap. 1) con índices; `README.zh.md`.
+- (31/10) Dignidad en escala y custodia en cascada (SDV por capas, dos ejes, dos registros; el nivel 0 es condición, no titular), F5 de 19-30/10 cerrados y el chino/inglés al día (12 guías `*.zh.md`, selector, libro con índices). `47a0cc`.
+- (04/11) Escuela en el bolsillo: cuaderno 0 en A5 (22 págs., 7 lecciones de seis pasos), Anexo A (14 tablas generadas por código) y revisión de salud/seguridad (registro de afirmaciones, recuadro de no validación, 34 tests). `c7d9d9e`.
 
 ### ox-alpha — "el bibliotecario de la coherencia"
 - **Auditoría de integridad del libro (22/8/2026)**: verificación determinista de enlaces

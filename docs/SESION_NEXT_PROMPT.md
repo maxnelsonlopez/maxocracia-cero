@@ -10,11 +10,14 @@ antes de tocar código. Mantenlo actualizado al cerrar cada jornada.
 **04-11-2026 — Escuela en el bolsillo (lo más reciente).** El currículo está en
 `docs/theory/ESCUELA_EN_EL_BOLSILLO.md`; el cuaderno 0 (A5, 22 págs., 7 lecciones) y el
 Anexo A de tablas (A5, 18 págs., 14 tablas calculadas por `generar_tablas.py`) viven en
-`escuela_bolsillo/`, con guardianes en `tests/test_escuela_bolsillo.py` y
-`tests/test_tablas.py`. Siguiente: revisión técnica de salud y seguridad, cuaderno 1
-(lectura inicial, 20–30 lecciones), niveles 2–3 y prueba con niños. El motor editorial
-(`--size a5`, `--ragged`) está FUERA del repo, en `~/.dsh/skills/editorial-pdf`, y no está
-versionado: si se toca, correr `test_bookkit.py`.
+`escuela_bolsillo/`, con guardianes en `tests/test_escuela_bolsillo.py`,
+`tests/test_salud_seguridad.py` y `tests/test_tablas.py` (34 verdes). La **revisión
+técnica de salud y seguridad** está hecha (04-11): registro de afirmaciones en
+`escuela_bolsillo/salud_afirmaciones.py`, revisión en
+`escuela_bolsillo/revision_00_salud_seguridad.md`; falta la validación por especialistas.
+Siguiente: cuaderno 1 (lectura inicial, 20–30 lecciones), niveles 2–3, prueba con niños y
+versión B/N. El motor editorial (`--size a5`, `--ragged`) está FUERA del repo, en
+`~/.dsh/skills/editorial-pdf`, y no está versionado: si se toca, correr `test_bookkit.py`.
 
 > Continuamos la Maxocracia desde donde quedamos (ver `docs/SESION_NEXT_PROMPT.md`).
 > Contexto: Fase 2 — Ola 4 "El Puente", versión 5.6+. **EL CONCILIO DE ORÁCULOS
@@ -67,7 +70,7 @@ versionado: si se toca, correr `test_bookkit.py`.
 - **Semana de la Verdad**: protocolo escrito; falta la ejecución humana.
 - **Producción**: la escuela corre B1 (redesplegar) y la federación espera 4 interruptores del hosting.
 
-- **Escuela en el bolsillo** (04-11-2026): el cuaderno 0 está escrito y compuesto —`escuela_bolsillo/` (A5: cuaderno de 22 págs. con 7 lecciones + Anexo A de 18 págs. con 14 tablas generadas por código) + `docs/theory/ESCUELA_EN_EL_BOLSILLO.md` (10 capacidades, 6 cuadernos, 3 niveles, lección de 6 pasos)—; guardián en `tests/test_escuela_bolsillo.py` (7 verdes). El formato A5 vive en la skill `editorial-pdf` (`--size a5`, `--ragged`, `test_bookkit.py`).
+- **Escuela en el bolsillo** (04-11-2026): el cuaderno 0 está escrito y compuesto —`escuela_bolsillo/` (A5: cuaderno de 22 págs. con 7 lecciones + Anexo A de 18 págs. con 14 tablas generadas por código) + `docs/theory/ESCUELA_EN_EL_BOLSILLO.md` (10 capacidades, 6 cuadernos, 3 niveles, lección de 6 pasos)—; **revisión de salud y seguridad hecha** (`salud_afirmaciones.py` + `revision_00_salud_seguridad.md`, pendiente la validación por especialistas); guardianes en `tests/test_escuela_bolsillo.py`, `tests/test_salud_seguridad.py` y `tests/test_tablas.py` (34 verdes). El formato A5 vive en la skill `editorial-pdf` (`--size a5`, `--ragged`, `test_bookkit.py`).
 
 **Decisiones canónicas a respetar:**
 - **La teoría (libro) tiene prioridad**: T0-T15 son canónicos; T16=Minimizar Daño, T17=Reciprocidad
@@ -119,7 +122,7 @@ npx tsc --noEmit
 
 ## 4. Pendientes priorizados
 
-**Escuela en el bolsillo (prioridad de Max, 04-11-2026)**: el cuaderno 0 es el piloto; siguen la revisión técnica de salud/seguridad, el cuaderno 1 (lectura inicial, 20–30 lecciones), los niveles 2–3 y la prueba con niños. Referencias: `escuela_bolsillo/README.md` y `docs/theory/ESCUELA_EN_EL_BOLSILLO.md`.
+**Escuela en el bolsillo (prioridad de Max, 04-11-2026)**: el cuaderno 0 es el piloto y su revisión técnica de salud/seguridad está hecha; siguen la **validación por especialistas**, el cuaderno 1 (lectura inicial, 20–30 lecciones), los niveles 2–3, la prueba con niños y la versión B/N. Referencias: `escuela_bolsillo/README.md`, `escuela_bolsillo/revision_00_salud_seguridad.md` y `docs/theory/ESCUELA_EN_EL_BOLSILLO.md`.
 
 **La rama educativa M1-M16 está CERRADA (30-08-2026)** — identidad federada OEV implementada y blindada, Ciudad del Saber (M14), **Biblioteca de la Ciudad** (M15) y **la categoría Ética en lenguaje común (M16)** vivos en la plataforma. Lo que sigue:
 
@@ -240,6 +243,6 @@ línea abajo. Git guarda los hechos; esta capa guarda el estado.
 - [2026-10-24](historial/jornadas/2026-10-24.md) — el Concilio escribe reflexiones, el correo se abre (DeepSeek + Max)
 - [2026-10-31](historial/jornadas/2026-10-31.md) — dignidad en escala y custodia en cascada (DeepSeek + Max)
 - [2026-11-01](historial/jornadas/2026-11-01.md) — el ledger que el Concilio no leía, el libro en inglés y el briefing archivado (DeepSeek + Max)
-- [2026-11-04](historial/jornadas/2026-11-04.md) — la escuela en el bolsillo y la revisión del motor editorial (DeepSeek + Max)
+- [2026-11-04](historial/jornadas/2026-11-04.md) — la escuela en el bolsillo, el Anexo A, el motor editorial y la revisión de salud y seguridad (DeepSeek + Max)
 
 **Mantenido por**: Max + el agente de la jornada (harness) · **Próxima actualización**: al cierre de la siguiente sesión
