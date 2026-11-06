@@ -83,6 +83,15 @@ versión B/N. El motor editorial (`--size a5`, `--ragged`) está FUERA del repo,
   flujo de contratos consuma la evidencia (hoy solo la consume quien llama) y que cada
   contrato declare su mínimo, porque el validador SDV-S exige 1.0 por defecto.
 
+- **Fricción de contratos** (06-11-2026): `POST /contracts/` acepta el borrador canónico
+  (ids `maxo-ctr-*` y `t1..tN` generados por el servidor; `r`/`h` y
+  `assigned_participant`/`_id` como alias) y un término ilegible devuelve 400 con su
+  posición en vez de descartarse; `openapi.yaml` y `API.md` al día. Revisión completa y plan
+  (M2 errores juntos + `dry_run`, M3 `negotiate/commit` y una sola puerta, M4 esquema
+  generado, M5 frontera probada) en
+  `docs/architecture/revision_friccion_maxocontracts_2026-11-06.md`. Guardianes:
+  `tests/test_contracts_creacion_canonica.py` (7).
+
 **Decisiones canónicas a respetar:**
 - **La teoría (libro) tiene prioridad**: T0-T15 son canónicos; T16=Minimizar Daño, T17=Reciprocidad
   Justa (renumerados desde "T7"/"T9" de ingeniería). No reintroducir T9=Reciprocidad.

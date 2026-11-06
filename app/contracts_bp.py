@@ -34,6 +34,7 @@ import hashlib
 import json
 import math
 import unicodedata
+import uuid
 from decimal import Decimal, InvalidOperation
 
 from maxocontracts.blocks.sdv_s_validator import SDV_SValidatorBlock
@@ -1198,7 +1199,7 @@ def create_contract(current_user):
 
     Body JSON:
     {
-        "contract_id": "loan-001",
+        "contract_id": "loan-001",                     # opcional: se genera si falta
         "civil_description": "Préstamo de 10 Maxos entre amigos",
         "signature_deadline": "2026-09-01T23:59:59",   # opcional (Ola 3A.7)
         "min_reflection_hours": 24                      # opcional (Ola 3A.7)
@@ -1206,13 +1207,18 @@ def create_contract(current_user):
 
     Blindaje (Ola 3A): el creador queda registrado (3A.2) y un contract_id
     existente fuera de DRAFT del mismo creador se rechaza con 409 (R2).
+
+    Fricción (06-11-2026): el identificador lo puede poner el servidor. Antes
+    era obligatorio, y el builder visual lo inventaba con `Date.now()`: dos
+    contratos en el mismo milisegundo colisionaban, y el usuario cargaba con un
+    detalle de implementación que no le aporta nada.
     """
     data = request.get_json() or {}
     token_uid = _token_uid(current_user)
 
-    contract_id = data.get("contract_id")
+    contract_id = str(data.get("contract_id") or "").strip()
     if not contract_id:
-        return jsonify({"error": "contract_id is required"}), 400
+        contract_id = f"maxo-ctr-{uuid.uuid4().hex[:8]}"
 
     civil_description = data.get("civil_description", "")
 
@@ -1385,34 +1391,78 @@ def create_contract(current_user):
     )
 
 
+def _vhv_from_payload(datos: Dict[str, Any]) -> VHV:
+    """Lee un VHV aceptando los nombres del dominio y los del JSON.
+
+    El dominio dice T/V/R; el borrador del oráculo y el builder mandan t/v/h, y
+    la respuesta de `GET /contracts/<id>` devuelve t/v/r. Que la entrada y la
+    salida no hablaran el mismo idioma era una trampa de ida y vuelta: tomar un
+    contrato y volver a crearlo perdía R sin avisar. El backend acepta las dos
+    grafías en vez de obligar al cliente a recordar cuál toca.
+    """
+    if not isinstance(datos, dict):
+        raise ValueError("vhv debe ser un objeto {t, v, r}")
+
+    def numero(*claves: str) -> Decimal:
+        for clave in claves:
+            if clave in datos and datos[clave] is not None:
+                return Decimal(str(datos[clave]))
+        return Decimal("0")
+
+    return VHV(T=numero("t", "T"), V=numero("v", "V"), R=numero("h", "r", "R"))
+
+
 def _attach_terms(
     contract: MaxoContract, terms_data: List[Dict[str, Any]]
 ) -> Optional[str]:
     """Añade los términos del payload a un contrato (creación batch).
 
-    Devuelve un mensaje de error si alguna penalización es inválida.
+    Acepta el borrador del oráculo tal cual —``assigned_participant`` y
+    ``vhv`` con ``h`` o ``r``—, genera el id del término cuando no viene, y
+    **no descarta nada en silencio**: un término ilegible vuelve como error con
+    su posición. Antes, un término mal formado se saltaba con un
+    ``except Exception: pass``, el contrato se creaba sin él y el cliente
+    recibía 201: un contrato al que le falta una obligación sin que nadie lo
+    sepa es peor que uno rechazado.
     """
-    for t_data in terms_data:
-        t_id = t_data.get("term_id")
-        t_civil = t_data.get("civil_text", "")
-        t_vhv = t_data.get("vhv", {})
-        if t_id:
-            penalty = _parse_penalty(t_data.get("penalty_gamma"))
-            if penalty is None:
-                return f"término {t_id}: penalty_gamma debe estar en [0, {PENALTY_GAMMA_MAX}]"
-            try:
-                vhv = VHV(
-                    T=Decimal(str(t_vhv.get("t", 0))),
-                    V=Decimal(str(t_vhv.get("v", 0))),
-                    R=Decimal(str(t_vhv.get("h", 0))),
-                )
-                term = ContractTerm(id=t_id, description=t_civil, vhv_cost=vhv)
-                term.assigned_participant = t_data.get("assigned_participant_id")
-                term.penalty_gamma = penalty
-                contract.add_term(term)
-            except Exception:
-                pass
-    return None
+    errores: List[str] = []
+    for posicion, t_data in enumerate(terms_data or [], start=1):
+        if not isinstance(t_data, dict):
+            errores.append(f"término {posicion}: no es un objeto JSON")
+            continue
+        t_id = (
+            str(t_data.get("term_id") or t_data.get("id") or "").strip()
+            or f"t{posicion}"
+        )
+        t_civil = str(
+            t_data.get("civil_text") or t_data.get("description") or ""
+        ).strip()
+        if not t_civil:
+            errores.append(f"término {t_id}: falta civil_text")
+            continue
+        penalty = _parse_penalty(t_data.get("penalty_gamma"))
+        if penalty is None:
+            errores.append(
+                f"término {t_id}: penalty_gamma debe estar en [0, {PENALTY_GAMMA_MAX}]"
+            )
+            continue
+        try:
+            vhv = _vhv_from_payload(t_data.get("vhv") or {})
+        except (InvalidOperation, ValueError, TypeError) as exc:
+            errores.append(f"término {t_id}: vhv inválido ({exc})")
+            continue
+        term = ContractTerm(id=t_id, description=t_civil, vhv_cost=vhv)
+        term.assigned_participant = (
+            t_data.get("assigned_participant_id")
+            or t_data.get("assigned_participant")
+            or None
+        )
+        term.penalty_gamma = penalty
+        try:
+            contract.add_term(term)
+        except (ValueError, TypeError) as exc:
+            errores.append(f"término {t_id}: {exc}")
+    return "; ".join(errores) if errores else None
 
 
 def _attach_parent(contract: MaxoContract, parent_id: str):

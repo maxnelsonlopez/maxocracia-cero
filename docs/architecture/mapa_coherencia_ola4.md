@@ -93,6 +93,16 @@ Resumen de contratos (RLM sobre `contracts_bp.py`, resumen de la sesión anterio
 (crear, términos, accept, activate, retract, finalize), validación de axiomas, blindaje anti-gamificación,
 check-ins de bienestar y resúmenes en lenguaje civil.
 
+### Frontera de contratos (06-11-2026)
+
+`POST /contracts/` acepta ya el **borrador canónico**: `contract_id` y `term_id` opcionales
+(los genera el servidor), `r` y `h` equivalentes en el VHV, `assigned_participant` y
+`assigned_participant_id` como alias, y un término ilegible devuelve **400 con su posición**
+en vez de descartarse en silencio. `openapi.yaml` y `API.md` documentan el payload real
+(antes documentaban 2 campos de 6 y exigían `contract_id`). Las tres puertas —builder de
+nodos, `/negotiate` y `/contracts/from-need`— siguen hablando vocabularios distintos: el plan
+para unificarlas está en `docs/architecture/revision_friccion_maxocontracts_2026-11-06.md`.
+
 ## 3. M2 — Teoría ↔ Código: axiomas T0–T15 vs implementación (verificado 11-08-2026)
 
 > **Edición 3.3 (26-09-2026):** se declara el **Axioma 0 — Directiva Mayor** (Cap. 4 §4.2): *lo mejor para todos todos*. Norma suprema y función objetivo; no se implementa como validador booleano en `maxocontracts/core/axioms.py` (teórico, como T0–T8). Los 8 Axiomas de la Verdad pasan a Cap. 4 §4.3.

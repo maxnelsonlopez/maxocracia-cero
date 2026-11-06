@@ -1291,33 +1291,44 @@ Content-Type: application/json
 **Cuerpo de la Solicitud:**
 ```json
 {
-  "contract_id": "loan-001",
-  "civil_description": "Préstamo de 10 Maxos entre amigos sin interés"
+  "civil_description": "Préstamo de dos horas de trabajo por un objeto",
+  "terms": [
+    {
+      "civil_text": "Max ofrece dos horas de trabajo",
+      "vhv": { "t": 2.0, "v": 0.0, "r": 0.0 },
+      "assigned_participant_id": "synthetic-qwen-1",
+      "penalty_gamma": 0.1
+    }
+  ]
 }
 ```
 
 **Parámetros:**
-- `contract_id` (string, requerido): Identificador único del contrato
-- `civil_description` (string, opcional): Descripción en lenguaje civil
+- `contract_id` (string, opcional): si falta, el servidor genera `maxo-ctr-XXXXXXXX`.
+- `civil_description` (string, opcional): descripción en lenguaje civil.
+- `terms` (array, opcional): cada término acepta `term_id` (opcional; si falta se genera `t1`, `t2`…), `civil_text` (obligatorio), `vhv`, `assigned_participant_id` (o `assigned_participant`) y `penalty_gamma` en [0, 0.5].
+- `participants` (array, opcional): `{"user_id": 5}`, `{"participant_id": "synthetic-qwen-1", "realm": "synthetic"}` o `{"party_id": "coop-7", "party_type": "cooperative"}`.
+- `vhv` acepta `t`, `v` y `r`; `h` se admite como alias de `r` para el borrador del oráculo.
 
 **Respuesta Exitosa (201):**
 ```json
 {
   "success": true,
-  "contract_id": "loan-001",
+  "contract_id": "maxo-ctr-1a2b3c4d",
   "state": "draft",
   "created_at": "2026-02-04T01:50:00Z"
 }
 ```
 
 **Errores:**
-- 400: `contract_id` faltante o inválido
+- 400: un término ilegible (el mensaje dice cuál), `penalty_gamma` fuera de rango o descripción no cívica. Los términos no se descartan en silencio.
 - 401: No autorizado
-- 409: El `contract_id` ya existe (conflicto)
+- 409: El `contract_id` ya existe y no es un borrador editable del mismo creador
 
 **Notas:**
 - El contrato se crea en estado `DRAFT`
 - Puedes añadir términos y participantes antes de activarlo
+- El borrador que devuelve `POST /contracts/negotiate` se puede enviar tal cual a este endpoint: comparten el mismo esquema canónico.
 
 ---
 

@@ -84,6 +84,9 @@ components:
     
     VHV:
       type: object
+      description: >
+        Vector de Huella Vital. En la creación de contratos, `h` se acepta como
+        alias de `r` para no romper el borrador del oráculo.
       properties:
         t:
           type: number
@@ -388,6 +391,11 @@ paths:
     post:
       tags: [MaxoContracts]
       summary: Crear un nuevo contrato
+      description: |
+        Acepta el borrador canónico completo: los mismos campos que devuelve
+        `GET /contracts/{contract_id}` y que produce `POST /contracts/negotiate`.
+        Los identificadores son opcionales; si faltan, los genera el servidor.
+        Un término ilegible devuelve 400 con su posición: nada se descarta en silencio.
       security:
         - bearerAuth: []
       requestBody:
@@ -396,12 +404,50 @@ paths:
           application/json:
             schema:
               type: object
-              required: [contract_id]
               properties:
                 contract_id:
                   type: string
+                  description: Opcional. Si falta, el servidor genera `maxo-ctr-XXXXXXXX`.
                 civil_description:
                   type: string
+                signature_deadline:
+                  type: string
+                  format: date-time
+                min_reflection_hours:
+                  type: number
+                parent_contract_id:
+                  type: string
+                participants:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: true
+                  description: >
+                    Formas aceptadas: `{"user_id": 5}`,
+                    `{"participant_id": "synthetic-qwen-1", "realm": "synthetic"}` o
+                    `{"party_id": "coop-7", "party_type": "cooperative"}`.
+                terms:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      term_id:
+                        type: string
+                        description: Opcional; si falta, se genera `t1`, `t2`…
+                      civil_text:
+                        type: string
+                      vhv:
+                        $ref: '#/components/schemas/VHV'
+                      assigned_participant_id:
+                        type: string
+                      assigned_participant:
+                        type: string
+                        description: Alias de `assigned_participant_id` (borrador del oráculo).
+                      penalty_gamma:
+                        type: number
+                        minimum: 0
+                        maximum: 0.5
+                    required: [civil_text]
       responses:
         '201':
           description: Contrato creado
@@ -416,6 +462,18 @@ paths:
                     type: string
                   state:
                     type: string
+        '400':
+          description: Término ilegible, penalización fuera de rango o descripción no cívica
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: El contract_id ya existe y no es un borrador editable del mismo creador
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
   /contracts/{contract_id}:
     get:
