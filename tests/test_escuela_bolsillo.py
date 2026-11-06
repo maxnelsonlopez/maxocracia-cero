@@ -62,6 +62,25 @@ def test_cada_leccion_tiene_respuestas():
         assert f"**Lección {n}.**" in respuestas, f"falta la respuesta de la lección {n}"
 
 
+def test_cada_leccion_declara_su_nivel():
+    """El currículo (§5) pide una marca discreta de nivel en la apertura de la lección."""
+    for titulo, cuerpo in _lecciones()[:-1]:
+        marca = re.search(r"(?m)^\*Nivel ([123]) · (Empiezo|Me defiendo|Enseño)\*$", cuerpo)
+        assert marca, f"{titulo}: no declara su nivel"
+        assert cuerpo.index(marca.group(0)) < cuerpo.index("##### 1. Comprende"), (
+            f"{titulo}: el nivel debe ir antes del primer paso"
+        )
+
+
+def test_el_conteo_de_herramientas_coincide_con_las_capacidades():
+    texto = _texto()
+    assert "stats: 07|lecciones,05|herramientas" in texto
+    linea = next(l for l in texto.splitlines() if l.startswith("Este cuaderno trabaja"))
+    assert linea.startswith("Este cuaderno trabaja cinco:"), linea
+    for capacidad in ("leer y comprender", "matemáticas", "lógica", "higiene y salud", "relaciones"):
+        assert capacidad in linea, f"falta la capacidad «{capacidad}» en el recuento"
+
+
 def test_cada_leccion_termina_con_pregunta_abierta():
     for titulo, cuerpo in _lecciones()[:-1]:
         ultimo = cuerpo.split("##### 6. Sigue explorando", 1)[1]

@@ -7,6 +7,8 @@ necesitar internet, electricidad, materiales comprados ni un adulto al lado.
 - Fuente del cuaderno: [`cuaderno_00.md`](cuaderno_00.md)
 - PDF: [`cuaderno_00.pdf`](cuaderno_00.pdf) (A5, 22 páginas)
 - Anexo A: [`tablas_00.md`](tablas_00.md) + [`tablas_00.pdf`](tablas_00.pdf) (A5, 18 páginas)
+- Revisión de salud y seguridad: [`revision_00_salud_seguridad.md`](revision_00_salud_seguridad.md)
+  + registro de afirmaciones en [`salud_afirmaciones.py`](salud_afirmaciones.py)
 
 ## Qué hay en el cuaderno 0
 
@@ -78,10 +80,28 @@ Versión de bajo costo pendiente: blanco y negro, sin fondos de color.
 
 ## Estado
 
-Borrador de trabajo. Los contenidos de salud, seguridad y protección infantil necesitan
-revisión de especialistas antes de usarse como instrucción definitiva.
+Borrador de trabajo. El cuaderno pasó una revisión técnica de salud y seguridad el
+04-11-2026 (ver [`revision_00_salud_seguridad.md`](revision_00_salud_seguridad.md)):
+se corrigieron la cifra de agua, el orden del lavado de manos, la página de seguridad y
+la advertencia de no validación. **Los contenidos de salud, seguridad y protección
+infantil siguen sin validación de especialistas**, y así se dice dentro del cuaderno.
+
+## Revisión de salud y seguridad
+
+- Cada afirmación de salud, seguridad o protección vive en `salud_afirmaciones.py` con su
+  estado (`verificado`, `principio`, `orientativo`, `aviso`) y su fuente.
+- Los hallazgos, las fuentes y lo que sigue sin validar están en
+  `revision_00_salud_seguridad.md`.
+- Protocolo para los cuadernos 1–6 (§7 de esa revisión): ninguna afirmación de salud se
+  publica sin entrar antes en el registro.
 
 ## Guardián
 
-`tests/test_escuela_bolsillo.py` comprueba que cada lección tenga los seis pasos, que
-cada lección tenga respuestas y que no queden marcadores pendientes.
+- `tests/test_escuela_bolsillo.py` (9): seis pasos por lección, respuestas, nivel
+  declarado, recuento de herramientas, página de seguridad y ausencia de marcadores
+  pendientes.
+- `tests/test_salud_seguridad.py` (14): registro ↔ cuaderno ↔ revisión, fuentes en línea,
+  sin dosis, sin lenguaje de enfrentamiento, líneas de ayuda y advertencia de no validación.
+- `tests/test_tablas.py` (11): las catorce tablas del Anexo A y su generador.
+
+Total: 34 pruebas verdes.

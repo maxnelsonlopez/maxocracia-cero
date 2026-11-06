@@ -5,7 +5,7 @@ kicker: Educación funcional · Primer cuaderno
 author: Maxocracia · Escuela en el bolsillo
 date: Noviembre de 2026
 description: Siete lecciones para leer, contar, pensar y cuidarte. No necesitas internet, ni luz, ni comprar nada. Puedes empezar por donde quieras.
-stats: 07|lecciones,06|herramientas
+stats: 07|lecciones,05|herramientas
 toc_title: Lo que vas a encontrar
 toc_group: Lo que vas a encontrar
 ---
@@ -59,10 +59,12 @@ Al final hay una página que se llama **Cuando algo no está bien**. Si lo neces
 
 Leer y comprender · Matemáticas · Lógica · Escritura · Higiene y salud · Relaciones · Vida cotidiana · Naturaleza · Tecnología · Aprender a aprender.
 
-Este cuaderno trabaja seis de ellas. Las demás vienen en los otros cuadernos.
+Este cuaderno trabaja cinco: **leer y comprender**, **matemáticas**, **lógica**, **higiene y salud**, **relaciones**. Las demás vienen en los otros cuadernos.
 
 
 ## Las primeras letras
+
+*Nivel 1 · Empiezo*
 
 ##### 1. Comprende
 
@@ -129,9 +131,9 @@ ________________________________________________________________
 
 ________________________________________________________________
 
-________________________________________________________________
-
 ## Palabras y frases
+
+*Nivel 1 · Empiezo*
 
 ##### 1. Comprende
 
@@ -186,9 +188,9 @@ ________________________________________________________________
 
 ________________________________________________________________
 
-________________________________________________________________
-
 ## Sumar es juntar
+
+*Nivel 1 · Empiezo*
 
 ##### 1. Comprende
 
@@ -250,9 +252,9 @@ ________________________________________________________________
 
 ________________________________________________________________
 
-________________________________________________________________
-
 ## Restar es quitar
+
+*Nivel 1 · Empiezo*
 
 ##### 1. Comprende
 
@@ -311,9 +313,9 @@ ________________________________________________________________
 
 ________________________________________________________________
 
-________________________________________________________________
-
 ## Pensar con y, o, no
+
+*Nivel 1 · Empiezo*
 
 ##### 1. Comprende
 
@@ -383,9 +385,9 @@ ________________________________________________________________
 
 ________________________________________________________________
 
-________________________________________________________________
-
 ## Cuidar tu cuerpo
+
+*Nivel 1 · Empiezo*
 
 ##### 1. Comprende
 
@@ -393,13 +395,15 @@ Tu cuerpo avisa. Tiene hambre, tiene sed, tiene sueño, tiene frío, tiene miedo
 
 Cuidarlo no es un lujo. Es lo que te permite seguir aprendiendo y jugando.
 
+Cuando algo te duele o sientes que no puedes más, pedir ayuda también es cuidarte.
+
 ##### 2. Mira cómo se hace
 
 Lavarse las manos, paso a paso:
 
 1. Moja las manos.
 2. Pon jabón.
-3. Frota palma con palma.
+3. Frota palma con palma y también el revés de las manos.
 4. Frota entre los dedos y las uñas.
 5. Enjuaga con agua limpia.
 6. Sécate.
@@ -408,7 +412,7 @@ Tarda lo que tarda cantar **cumpleaños feliz** dos veces, más o menos veinte s
 
 ##### 3. Practica
 
-1. Ordena los pasos del lavado de manos, del 1 al 6: enjuagar · poner jabón · mojar · secar · frotar las palmas · frotar entre los dedos.
+1. Ordena los pasos del lavado de manos, del 1 al 6: enjuagar · poner jabón · mojar · secar · frotar las palmas y el revés · frotar entre los dedos.
 2. ¿Cuándo hay que lavarse las manos? Di tres momentos.
 3. ¿Cuánta agua hay que tomar al día? Di lo que sabes y compáralo con la respuesta.
 4. ¿Qué hace tu cuerpo cuando tiene sueño? ¿Y cuando tiene sed?
@@ -419,6 +423,8 @@ Tarda lo que tarda cantar **cumpleaños feliz** dos veces, más o menos veinte s
 ##### 4. Comprueba
 
 Las respuestas están al final. Pero antes piensa: ¿por qué te lavas las manos? Si puedes explicar el motivo, ya lo sabes.
+
+Estas ideas de salud son una orientación, no lo que diría un médico. Si algo te duele, te arde o no puedes dormir, díselo a un adulto y busca atención.
 
 ##### 5. Úsalo en tu vida
 
@@ -438,9 +444,9 @@ ________________________________________________________________
 
 ________________________________________________________________
 
-________________________________________________________________
-
 ## Con la gente: pedir y poner límites
+
+*Nivel 1 · Empiezo*
 
 ##### 1. Comprende
 
@@ -460,6 +466,8 @@ Algunas frases que sirven:
 
 Si alguien te hace algo que te incomoda, puedes decir **no**, irte y contárselo a alguien.
 
+Si no te hacen caso cuando dices no, no es tu culpa: aléjate y busca a otra persona.
+
 ##### 3. Practica
 
 1. Completa: «¿Me ______ con esta bolsa?»
@@ -474,6 +482,8 @@ Si alguien te hace algo que te incomoda, puedes decir **no**, irte y contárselo
 ##### 4. Comprueba
 
 No hay una única respuesta correcta para las preguntas 3, 4, 5 y 8. Lo importante es que sepas a quién acudir y que puedas decirlo con tus palabras.
+
+Para la 8 hay una regla que sí vale siempre: no tienes que ir a ningún lugar con alguien que no conoces, ni aunque te diga que es amigo de tu familia. Avisa a un adulto de confianza y no te muevas de donde estás.
 
 ##### 5. Úsalo en tu vida
 
@@ -491,8 +501,6 @@ ________________________________________________________________
 
 ________________________________________________________________
 
-________________________________________________________________
-
 ## Respuestas y mapas
 
 **Lección 1.** La palabra que dice *sopa* es **sopa**. Las otras dos se leen *sapo* y *paso*. Empieza con s: **sopa**. Termina con a: **mesa**.
@@ -505,9 +513,9 @@ ________________________________________________________________
 
 **Lección 5.** Verdaderas: el agua moja. Falsas: 2 + 2 = 5; todos los pájaros vuelan (hay aves que no vuelan, como el pingüino). «Hace frío y llueve» es verdadera solo si las dos cosas pasan. «Hoy como o duermo» es verdadera si pasa al menos una. El contrario de «no quiero ir» es «quiero ir». La contradicción no puede ser verdadera: si nunca come dulces, no puede comer dulces siempre.
 
-**Lección 6.** Orden: 1 mojar · 2 poner jabón · 3 frotar las palmas · 4 frotar entre los dedos · 5 enjuagar · 6 secar. Momentos: antes de comer, después del baño, después de jugar en la calle. Agua: entre 6 y 8 vasos al día, más si hace calor o si juegas mucho. Antes de comer: lavarte las manos, servirte la comida, sentarte.
+**Lección 6.** Orden: 1 mojar · 2 poner jabón · 3 frotar las palmas y el revés · 4 frotar entre los dedos · 5 enjuagar · 6 secar. Momentos: antes de comer, después del baño, después de jugar en la calle y después de toser o sonarte la nariz. Agua: no hay una cifra igual para todos; depende de la edad, del calor y de cuánto juegues. Como orientación, entre 5 y 8 vasos repartidos en el día, y más si hace calor. Si el agua de tu casa no es segura para tomar, pregunta a un adulto cómo conseguir agua limpia. Antes de comer: lavarte las manos, servirte la comida, sentarte.
 
-**Lección 7.** Frases: «¿Me ayudas con esta bolsa?» · «No quiero que me empujes». Un secreto que asusta se cuenta: no es tuyo para cargarlo.
+**Lección 7.** Frases: «¿Me ayudas con esta bolsa?» · «No quiero que me empujes». Un secreto que asusta se cuenta: no es tuyo para cargarlo. Si te piden ir solo a un lugar que no conoces, no tienes que ir: avisa a un adulto de confianza.
 
 <!-- pagebreak -->
 
@@ -532,18 +540,22 @@ Si marcaste menos de la mitad, no pasa nada: vuelve a la lección que te falta y
 
 Hay situaciones que un niño no tiene por qué resolver solo. Esta página no es una tarea: es una herramienta para cuando la necesites.
 
-**Si alguien te hace daño, te toca donde no quieres, te grita, te amenaza o te obliga a hacer algo que no quieres:**
+**Si alguien te hace daño, te toca o te pide que le toques donde no quieres, te grita, te amenaza o te obliga a hacer algo:**
 
-1. Di **no**, si puedes.
-2. Aléjate y busca un lugar seguro.
-3. Cuéntaselo a una persona adulta que te escuche: un familiar, un vecino, una maestra, un médico.
+1. Si puedes y es seguro, di **no** con voz firme. Si no puedes decirlo, no pasa nada.
+2. Aléjate y busca un lugar seguro, donde haya otras personas.
+3. Cuéntaselo a una persona adulta que te escuche: alguien de tu familia, una maestra, una vecina, un médico.
 4. Si esa persona no te ayuda, cuéntaselo a otra. Sigue hasta que alguien te escuche.
 
 **No es tu culpa.** Lo que te pasa no depende de que hayas hecho algo mal.
 
-Si estás en Colombia, puedes llamar al **123** (emergencias) o al **141** (protección de niños, niñas y adolescentes). Si estás en otro país, pregunta a un adulto de confianza cuál es el número.
+Aunque quien te haga daño sea alguien de tu familia, o alguien que quieres, puedes contarlo. Si pasa dentro de tu casa, búscate a alguien de fuera.
 
-Si alguien te pide guardar un secreto que te da miedo, ese secreto no es tuyo para cargarlo. Contarlo no es traicionar: es cuidarte.
+Si alguien te pide fotos tuyas, te ofrece regalos por verte a solas o te pide guardar un secreto que te da miedo, también se cuenta. Ese secreto no es tuyo para cargarlo.
+
+En Colombia puedes llamar al **123** (emergencias) o al **141** (protección de niños, niñas y adolescentes). Son gratuitas y puedes llamar tú mismo. Si no tienes teléfono, busca a un adulto. Si estás en otro país, pregunta a un adulto de confianza cuál es el número.
+
+Contarlo no es traicionar: es cuidarte.
 
 <!-- pagebreak -->
 
@@ -555,7 +567,12 @@ Este cuaderno está pensado para que un niño pueda usarlo solo, pero también f
 - No hay notas, firmas ni exámenes. La comprobación sirve para aprender, no para calificar.
 - Si el niño no quiere contar algo personal, está bien. Los ejercicios no lo necesitan.
 - Las respuestas están al final: úsalas para conversar, no para corregir.
-- Los contenidos de salud y seguridad son orientativos. Ante una situación de riesgo, busca ayuda profesional.
 - El **Anexo A · Tablas** acompaña a este cuaderno: sumas, divisiones, fracciones, enteros, verdad, medidas. Se consulta, no se lee.
+
+:::ojo Contenidos de salud y seguridad: no validados
+Los contenidos de salud, primeros auxilios, seguridad y protección infantil de este cuaderno **no han sido validados por especialistas**. Son orientativos y no sustituyen la atención médica o psicológica ni la intervención de una autoridad. La revisión técnica y sus fuentes están en `revision_00_salud_seguridad.md` (04-11-2026).
+
+Si un niño te cuenta algo grave: escúchalo sin interrogarlo, no le prometas un secreto que no puedas guardar y busca ayuda profesional. En Colombia: línea **141** del ICBF, comisaría de familia, o **123** en una emergencia.
+:::
 
 Si trabajas con varios niños, cada uno puede ir a su ritmo: las lecciones no dependen unas de otras.

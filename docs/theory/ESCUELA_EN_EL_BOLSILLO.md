@@ -149,10 +149,18 @@ Hecho:
   `tests/test_tablas.py`.
 - Formato A5 en el motor editorial (`--size a5`), pensado para imprimir dos páginas por
   hoja A4 y grapar al centro.
+- **Revisión técnica de salud y seguridad del cuaderno 0** (04-11-2026): registro de las
+  afirmaciones en `escuela_bolsillo/salud_afirmaciones.py`, revisión humana en
+  `escuela_bolsillo/revision_00_salud_seguridad.md` y guardián en
+  `tests/test_salud_seguridad.py`. Se corrigieron la cifra de agua, el lavado de manos
+  (dorso y momentos), la página de seguridad (no enfrentarse, daño dentro de la familia,
+  captación, líneas gratuitas) y la advertencia de no validación.
 
 Pendiente:
 
-1. Revisión pedagógica y técnica del cuaderno 0 (salud, seguridad, lenguaje infantil).
+1. Validación por especialistas de los contenidos de salud y seguridad: la revisión
+   técnica está hecha, faltan pediatría, nutrición y protección infantil. Después, la
+   revisión del lenguaje con niños reales.
 2. Cuaderno 1 completo (lectura inicial): 20–30 lecciones, no 2.
 3. Niveles 2 y 3 por capacidad, con criterios de paso.
 4. Prueba con niños reales y registro de dónde se atascan.
@@ -165,3 +173,9 @@ Los contenidos de salud, primeros auxilios, seguridad y protección infantil **n
 validados por especialistas**. Son orientativos y deben revisarse antes de usarse como
 instrucción definitiva. La página "Cuando algo no está bien" no sustituye a una línea de
 ayuda ni a la intervención de una autoridad: enseña a buscar ayuda, no a resolver.
+
+La revisión técnica del 04-11-2026 (`escuela_bolsillo/revision_00_salud_seguridad.md`)
+comprobó que las afirmaciones tengan fuente o se presenten como orientación, que no haya
+dosis ni primeros auxilios de memoria y que la página de seguridad no pida al niño
+enfrentarse solo. **Eso no es validación clínica**: el material sigue siendo un borrador
+hasta que lo lea un especialista, y el cuaderno lo dice en su página «Para quien acompaña».
