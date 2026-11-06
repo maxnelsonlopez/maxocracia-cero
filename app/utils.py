@@ -4,9 +4,30 @@ from typing import Callable, Dict, Optional, Union
 from flask import current_app, g
 
 
+def _configurar_conexion(conn: sqlite3.Connection) -> sqlite3.Connection:
+    """Pragmas de concurrencia para SQLite con varias personas a la vez.
+
+    WAL deja que las lecturas no bloqueen a la escritura (ni al revés); el
+    ``busy_timeout`` hace esperar en vez de fallar con «database is locked»
+    cuando dos peticiones escriben a la vez; ``synchronous=NORMAL`` es seguro
+    con WAL y ahorra un fsync por transacción. Sin esto, una comunidad de
+    cientos de personas convierte cada contrato en una lotería de bloqueos.
+
+    Si el sistema de archivos no soporta WAL (algunas redes), se sigue con el
+    modo por defecto: es mejor arrancar que caerse por un pragma.
+    """
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA busy_timeout=5000")
+        conn.execute("PRAGMA synchronous=NORMAL")
+    except sqlite3.Error:
+        pass
+    return conn
+
+
 def get_db():
     if "db" not in g:
-        g.db = sqlite3.connect(current_app.config["DATABASE"])
+        g.db = _configurar_conexion(sqlite3.connect(current_app.config["DATABASE"]))
         g.db.row_factory = sqlite3.Row
     return g.db
 
@@ -26,7 +47,7 @@ def init_db(app=None):
         app = current_app
     db_path = app.config["DATABASE"]
     schema_path = Path(app.root_path) / "schema.sql"
-    conn = sqlite3.connect(db_path)
+    conn = _configurar_conexion(sqlite3.connect(db_path))
     with open(schema_path, "r", encoding="utf-8") as f:
         conn.executescript(f.read())
     # Migración idempotente para BDs existentes: token_version permite

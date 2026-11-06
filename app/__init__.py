@@ -82,17 +82,25 @@ def create_app(db_path=None):
 
         setup_json_logging()
 
+    # Tope de cuerpo por petición: un JSON de 8 MB es un error del cliente, no
+    # una razón para que el proceso se quede sin memoria. Configurable por
+    # despliegue (MAX_CONTENT_MB) para formularios con adjuntos.
+    app.config["MAX_CONTENT_LENGTH"] = (
+        int(os.environ.get("MAX_CONTENT_MB", "8") or 8) * 1024 * 1024
+    )
+
     # Permitir CORS en desarrollo y para el dev server de Next.js
     from flask_cors import CORS
 
+    origenes = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        os.environ.get("FRONTEND_URL", ""),
+    ]
     CORS(
         app,
         supports_credentials=True,
-        origins=[
-            "http://localhost:3000",
-            "http://127.0.0.1:3000",
-            os.environ.get("FRONTEND_URL", ""),
-        ],
+        origins=[origen for origen in origenes if origen],
     )
 
     # Inicializar SQLAlchemy y Admin

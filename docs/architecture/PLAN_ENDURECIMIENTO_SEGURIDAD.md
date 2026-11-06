@@ -65,6 +65,16 @@ Cada ítem merece su propia sesión con la cultura del repo (teoría primero, te
 7. **Gestor de secretos (Vault/AWS SM)**: cuando haya despliegue real multi-nodo (:5001 + :5050 federados). Hoy: `.env` fuera de git + rotación manual documentada (§5) es suficiente y verificable.
 8. **Rotación pendiente menor**: pytest 8.4.2 → 9.x (PYSEC-2026-1845, solo dev; el salto mayor puede romper plugins pytest-env/pytest-cov — probar en sesión aparte).
 
+**Antes de abrir a 100–200 personas (06-11-2026).** `scripts/preflight.py` comprueba
+en un comando lo que se nota el primer día con gente dentro: `SECRET_KEY`, modo
+producción, debug, almacenamiento del limiter frente a workers, WAL y `busy_timeout`
+de SQLite, tope de cuerpo, cookies seguras, logs JSON y antigüedad del respaldo.
+Devuelve **OK / AVISO / FALLA** y sale 1 si hay alguna FALLA, para meterlo en el
+despliegue. La parte de SQLite ya no es solo diagnóstico: `app/utils.py` configura
+WAL, `busy_timeout=5000` y `synchronous=NORMAL` en cada conexión, y
+`MAX_CONTENT_LENGTH` (8 MB, ajustable con `MAX_CONTENT_MB`) cierra la puerta a
+cuerpos gigantes.
+
 ## 4. Configuración de producción recomendada (receta)
 
 ```env

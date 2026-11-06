@@ -17,6 +17,10 @@
 ## 2. El sistema, vivo
 
 - **Raíz 1.351 verdes** (1 omitido) · canon 26/26 · coherencia VERDE · tsc limpio.
+- **SQLite listo para comunidad**: WAL, `busy_timeout=5000` y `synchronous=NORMAL` en
+  cada conexión; `MAX_CONTENT_LENGTH` 8 MB. `scripts/preflight.py` audita la postura
+  del despliegue (clave, workers vs. limiter, WAL, cookies, respaldos) y sale 1 si hay
+  FALLA.
 - **Regla de trabajo**: un commit por hito, con su test guardián; el canon no se
   delega a una máquina; la evidencia tiene la última palabra.
 
@@ -66,6 +70,7 @@ a archivo, no inundar el contexto; los `:free` de los proveedores rotan sin avis
 .venv\Scripts\python.exe -m pytest plataforma_educativa/tests/ -q        # OEV autónomo + federado
 .venv\Scripts\python.exe -m pytest tests/test_validador_conceptual.py -q   # coherencia axiomática
 .venv\Scripts\python.exe scripts\validador_conceptual.py                  # validador en vivo
+.venv\Scripts\python.exe scripts\preflight.py                            # postura de despliegue (sale 1 si hay FALLA)
 .venv\Scripts\python.exe -m pytest tests/test_handoff.py tests/test_contracts_creacion_canonica.py tests/test_maxocontracts/test_continuidad.py -q
 
 # Frontend (cwd = frontend/)
