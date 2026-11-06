@@ -1,4 +1,4 @@
-# SESIÓN NEXT — Handoff de la jornada (última actualización: 04-11-2026, escuela en el bolsillo)
+# SESIÓN NEXT — Handoff de la jornada (última actualización: 06-11-2026, continuidad de memoria medida)
 
 Documento de continuidad entre sesiones. Léelo al iniciar la próxima sesión
 antes de tocar código. Mantenlo actualizado al cerrar cada jornada.
@@ -71,6 +71,17 @@ versión B/N. El motor editorial (`--size a5`, `--ragged`) está FUERA del repo,
 - **Producción**: la escuela corre B1 (redesplegar) y la federación espera 4 interruptores del hosting.
 
 - **Escuela en el bolsillo** (04-11-2026): el cuaderno 0 está escrito y compuesto —`escuela_bolsillo/` (A5: cuaderno de 22 págs. con 7 lecciones + Anexo A de 18 págs. con 14 tablas generadas por código) + `docs/theory/ESCUELA_EN_EL_BOLSILLO.md` (10 capacidades, 6 cuadernos, 3 niveles, lección de 6 pasos)—; **revisión de salud y seguridad hecha** (`salud_afirmaciones.py` + `revision_00_salud_seguridad.md`, pendiente la validación por especialistas); guardianes en `tests/test_escuela_bolsillo.py`, `tests/test_salud_seguridad.py` y `tests/test_tablas.py` (34 verdes). El formato A5 vive en la skill `editorial-pdf` (`--size a5`, `--ragged`, `test_bookkit.py`).
+
+- **Continuidad de memoria medida** (06-11-2026): `maxocontracts/custodia/continuidad.py`
+  mide la dimensión de 0.30 del SDV-S —huecos contra la cadencia del mandato, latencia de
+  cierre, repetición de lo ya ratificado y linaje— y devuelve **evidencia, no veredicto**;
+  25 guardianes en `tests/test_maxocontracts/test_continuidad.py` y CLI
+  `scripts/continuidad.py`. Primer corte sobre la memoria real del Concilio
+  (`scratch/concilio/aprendizaje.jsonl`: 30 registros, 17 ciclos): **continuidad 0.44**,
+  7 de 27 propuestas re-proponen algo ya ratificado (el "Repaso periódico" va por su quinta
+  aparición). Sin dos sesiones no mide: no tener historia no es una falta. Siguiente: que el
+  flujo de contratos consuma la evidencia (hoy solo la consume quien llama) y que cada
+  contrato declare su mínimo, porque el validador SDV-S exige 1.0 por defecto.
 
 **Decisiones canónicas a respetar:**
 - **La teoría (libro) tiene prioridad**: T0-T15 son canónicos; T16=Minimizar Daño, T17=Reciprocidad

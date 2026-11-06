@@ -16,6 +16,16 @@ Reglas del paquete (canon):
   `huella_estilo` **atribuye** (probabilístico: forense, nunca puerta).
 """
 
+from .continuidad import (
+    CADENCIA_POR_DEFECTO_H,
+    DECISIONES_ABIERTAS,
+    LATENCIA_MAXIMA_POR_DEFECTO_H,
+    PESOS_POR_DEFECTO,
+    UMBRAL_REPETICION_POR_DEFECTO,
+    EvidenciaContinuidad,
+    Registro,
+    medir_continuidad,
+)
 from .huella_estilo import (
     ADVERTENCIA,
     CARACTERISTICAS,
@@ -54,6 +64,14 @@ from .voto_sintetico import (
 )
 
 __all__ = [
+    "medir_continuidad",
+    "EvidenciaContinuidad",
+    "Registro",
+    "PESOS_POR_DEFECTO",
+    "CADENCIA_POR_DEFECTO_H",
+    "LATENCIA_MAXIMA_POR_DEFECTO_H",
+    "UMBRAL_REPETICION_POR_DEFECTO",
+    "DECISIONES_ABIERTAS",
     "verificar_voto",
     "verificar_revocacion",
     "registro_append_only",

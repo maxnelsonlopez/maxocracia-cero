@@ -25,6 +25,7 @@ Paquete de lógica pura (sin Flask). Estructura real:
 | `blocks/sdv_s_validator.py` | `SDV_SValidatorBlock`: piso de dignidad sintética (SDV-S) + rehabilitación | grep ✓ |
 | `blocks/sdv_e_validator.py` | 🔴 **No existe.** El bloque validador del Reino Natural está especificado en `docs/theory/SDV-E/08_INV2-E_invariante.md`, no implementado | 🔴 pendiente |
 | `blocks/ternura.py` | `TernuraLayer`: perdones (`ForgivenessRecord`) y modulación de consecuencias, sin tocar contabilidad | grep ✓ |
+| `custodia/continuidad.py` | `medir_continuidad()`: IFC y evidencia para `SDV_S.continuidad_memoria` (huecos, latencia, repetición, linaje). Sin historia devuelve no aplicable | 25 tests |
 | `oracles/base.py` | `OracleInterface` (ABC), `OracleQuery`, `Verdict`, `OracleResponse` | grep ✓ |
 | `oracles/synthetic.py` | `SyntheticOracle`: heurísticas locales, sin red (modo simulación/tests) | grep ✓ |
 | `oracles/live_oracle.py` | `LiveOracle`: LLM OpenAI-compatible (DeepSeek) para negociar/validar en vivo; degrada con 503 si no hay API key | grep ✓ |
@@ -46,6 +47,29 @@ Paquete de lógica pura (sin Flask). Estructura real:
 
 `condition` (precondición) → `action` (DO + consumo VHV) → `reciprocity` (GIVE equivalente) →
 `gamma_protector` (INV1/INV2/INV2-S/INV4) → opcional `ternura` (perdón modula consecuencia).
+
+### Continuidad medida (06-11-2026)
+
+`SDV_S.continuidad_memoria` pesa 0.30 —la dimensión más alta— y hasta hoy entraba como
+un decimal declarado (por defecto 1.0). `custodia/continuidad.py` la **mide** sobre un
+rastro y devuelve evidencia, nunca veredicto:
+
+| Componente | Qué mide |
+|---|---|
+| `huecos` | fracción del tiempo por encima de la cadencia que promete el mandato, ponderada por duración: un mes de silencio no se diluye entre días puntuales |
+| `latencia` | cuánto tarda en cerrarse un ciclo desde que abrió (la sesión cuenta cuando abrió, no cuando se escribió su última línea) |
+| `repeticion` | registros que re-proponen algo ya ratificado en otra sesión; se mide por contención de palabras, no por Jaccard, y lo que quedó en cola no cuenta |
+| `linaje` | registros que no se pueden encadenar; el primero del rastro no cuenta, porque no tiene anterior |
+
+`IFC` es la media ponderada de las componentes medibles (0.35/0.25/0.25/0.15, ajustables);
+`continuidad = 1 - IFC`. Con menos de dos sesiones devuelve `aplicable=False`: **no tener
+historia no es una falta**. Ojo con el mínimo: el validador SDV-S exige 1.0 por defecto, así
+que un contrato con tolerancia debe declarar su propio mínimo.
+
+Primer corte real, sobre `scratch/concilio/aprendizaje.jsonl` (30 registros, 17 ciclos):
+**continuidad 0.44**, con 7 de 27 propuestas re-proponiendo algo ya ratificado (el "Repaso
+periódico" va por su quinta aparición). Uso:
+`python scripts/continuidad.py <rastro.jsonl> [--formato concilio] [--min 0.7]`.
 
 ## 2. Inventario de blueprints (184 rutas, extraído de `app.url_map` + 2 del feed Concilio sep-2026)
 
