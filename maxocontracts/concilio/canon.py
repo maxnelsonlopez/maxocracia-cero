@@ -522,6 +522,11 @@ def estado_del_repositorio(root: str, commits: int = 20, timeout: int = 10) -> s
     Nunca falla: si no hay git, no es un repositorio o tarda demasiado, devuelve
     cadena vacía y la agenda sigue con las demás fuentes.
     """
+    # `git -C` sube por los directorios padres: desde una carpeta sin `.git`
+    # contaría los commits del repositorio de arriba y la agenda diría que son
+    # suyos. Solo se lee si `root` es de verdad la raíz de un repositorio.
+    if not (Path(root) / ".git").exists():
+        return ""
     try:
         proc = subprocess.run(
             ["git", "-C", str(root), "log", f"-{int(commits)}", "--pretty=%h %s"],
