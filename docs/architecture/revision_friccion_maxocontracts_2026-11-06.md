@@ -24,7 +24,7 @@ tiene tres formas concretas:
    primer fallo; y un término mal formado se saltaba con `except Exception:
    pass`, se creaba el contrato sin él y el cliente recibía 201.
 
-Lo corregido en esta jornada (M1) ataca las tres. El resto queda como plan.
+Lo corregido en esta jornada (M1 y M2) ataca las tres. El resto queda como plan.
 
 ## 1. Método
 
@@ -51,7 +51,7 @@ necesita que se le mueva nada.
 | H1 | Términos descartados en silencio: `if t_id:` ignoraba términos sin id y `except Exception: pass` ignoraba VHV inválido; respuesta 201 | `_attach_terms`, antes de esta jornada | **corregido** |
 | H2 | Tres esquemas del mismo borrador (`assigned_participant` / `assigned_participant_id`; `h` / `r`) | `live_oracle.DEMO_DRAFT`, `_attach_terms`, `get_contract` | **corregido en entrada**; falta unificar la salida |
 | H3 | Identificadores obligatorios del cliente | `create_contract`, `builder/page.tsx:557` (`maxo-ctr-${Date.now()}`) | **corregido** |
-| H4 | Un error por viaje: seis salidas tempranas en la creación | `create_contract` | abierto (M2) |
+| H4 | Un error por viaje: seis salidas tempranas en la creación | `create_contract` | **corregido** (M2) |
 | H5 | Cobertura HTTP de creación casi nula: 4 POST a `/contracts*` en toda la suite, ninguno crea | `tests/` | **parcial** (+7 tests) |
 | H6 | El builder visual es la puerta de entrada y pide el modelo mental completo (nodos, SDV, oráculo, reciprocidad) | `frontend/app/contracts/builder/page.tsx` | abierto (M3) |
 | H7 | La especificación documentaba 2 campos de un payload real de 6 y exigía `contract_id` | `docs/api/openapi.yaml`, `docs/api/API.md` | **corregido** |
@@ -95,10 +95,13 @@ posición; `openapi.yaml` y `API.md` al día. 7 tests en
 *Criterio:* el borrador del oráculo se crea tal cual y un término malo no
 desaparece.
 
-**M2 — errores juntos y vista previa.**
-`POST /contracts/?dry_run=true` valida sin persistir y devuelve
-`errors: [{path, message}]`. La creación normal devuelve también la lista.
-*Criterio:* un formulario con cuatro problemas se corrige en un viaje.
+**M2 — errores juntos y vista previa (hecho, 06-11-2026).**
+`POST /contracts/` acumula los errores del borrador en `errors: [{path, message,
+code?}]` y acepta `dry_run` (cuerpo o `?dry_run=1`): valida todo —participantes,
+términos, lenguaje civil, obligaciones, protección, topes, reflexión y padre— y
+devuelve 200 con `valid` y `draft` canónico, sin escribir. `_armar_borrador` es la
+pieza compartida con los sub-contratos, que dejan de duplicar la validación.
+*Criterio:* un formulario con cuatro problemas se corrige en un viaje. 11 tests.
 
 **M3 — una sola puerta, y que sea una frase.**
 `POST /contracts/negotiate/commit` que crea desde la última respuesta del
@@ -128,7 +131,7 @@ toda la suite. *Criterio:* ninguna ruta sin al menos una prueba de su frontera.
 
 ## 7. Verificación de esta revisión
 
-- `tests/test_contracts_creacion_canonica.py`: 7 verdes.
-- Subconjunto de contratos + oráculo: 59 verdes.
+- `tests/test_contracts_creacion_canonica.py`: 11 verdes (M1 + M2).
+- Subconjunto de contratos, protección, blindaje y oráculo: 114 verdes.
 - Suite raíz completa en verde tras el cambio.
-- `openapi.yaml` parsea; `API.md` refleja el payload real.
+- `openapi.yaml` parsea; `API.md` refleja el payload real y el ensayo.

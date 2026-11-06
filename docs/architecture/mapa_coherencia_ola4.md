@@ -98,10 +98,12 @@ check-ins de bienestar y resúmenes en lenguaje civil.
 `POST /contracts/` acepta ya el **borrador canónico**: `contract_id` y `term_id` opcionales
 (los genera el servidor), `r` y `h` equivalentes en el VHV, `assigned_participant` y
 `assigned_participant_id` como alias, y un término ilegible devuelve **400 con su posición**
-en vez de descartarse en silencio. `openapi.yaml` y `API.md` documentan el payload real
-(antes documentaban 2 campos de 6 y exigían `contract_id`). Las tres puertas —builder de
-nodos, `/negotiate` y `/contracts/from-need`— siguen hablando vocabularios distintos: el plan
-para unificarlas está en `docs/architecture/revision_friccion_maxocontracts_2026-11-06.md`.
+en vez de descartarse en silencio. Un `dry_run` valida todo y devuelve el borrador sin
+escribir, con **todos** los errores en `errors[{path, message}]`. `openapi.yaml` y `API.md`
+documentan el payload real (antes documentaban 2 campos de 6 y exigían `contract_id`). Las
+tres puertas —builder de nodos, `/negotiate` y `/contracts/from-need`— siguen hablando
+vocabularios distintos: el plan para unificarlas está en
+`docs/architecture/revision_friccion_maxocontracts_2026-11-06.md`.
 
 ## 3. M2 — Teoría ↔ Código: axiomas T0–T15 vs implementación (verificado 11-08-2026)
 

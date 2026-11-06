@@ -1215,14 +1215,17 @@ def create_contract(current_user):
     """
     data = request.get_json() or {}
     token_uid = _token_uid(current_user)
+    es_ensayo = _es_ensayo(data)
 
     contract_id = str(data.get("contract_id") or "").strip()
     if not contract_id:
         contract_id = f"maxo-ctr-{uuid.uuid4().hex[:8]}"
 
     civil_description = data.get("civil_description", "")
+    errores: List[Dict[str, Any]] = []
 
-    # Inmutabilidad (Ola 3A.2, R2): re-crear un contrato ajeno/activo = 409
+    # Inmutabilidad (Ola 3A.2, R2): re-crear un contrato ajeno/activo = 409.
+    # En ensayo no se rechaza: se informa, porque el ensayo no escribe.
     db = get_db()
     existing = db.execute(
         "SELECT state, creator_user_id FROM maxo_contracts WHERE contract_id = ?",
@@ -1233,15 +1236,22 @@ def create_contract(current_user):
         if existing["state"] != "draft" or (
             creator is not None and creator != token_uid
         ):
-            return (
-                jsonify(
-                    {
-                        "error": "el contrato ya existe y no es un borrador editable del mismo creador",
-                        "code": "CONTRACT_CONFLICT",
-                    }
-                ),
-                409,
-            )
+            conflicto = {
+                "path": "contract_id",
+                "message": "el contrato ya existe y no es un borrador editable del mismo creador",
+                "code": "CONTRACT_CONFLICT",
+            }
+            if not es_ensayo:
+                return (
+                    jsonify(
+                        {
+                            "error": conflicto["message"],
+                            "code": "CONTRACT_CONFLICT",
+                        }
+                    ),
+                    409,
+                )
+            errores.append(conflicto)
 
     contract = MaxoContract(
         contract_id=contract_id,
@@ -1250,51 +1260,13 @@ def create_contract(current_user):
     )
     contract._creator_user_id = token_uid
 
-    # Batch creation support: add participants
+    # Batch creation support: participants and terms.
     # Formas aceptadas por participante:
     #   {"user_id": 5, ...}                          -> humano
     #   {"participant_id": "qwen-1", "synthetic": {}} -> persona sintética (SDV-S)
     #   {"participant_id": "qwen-1", "realm": "synthetic"} -> sintética con SDV-S default
     #   {"party_id": "coop-7", "party_type": "cooperative", "display_name": ...} -> cualquier escala (Bloque B)
-    participants_data = data.get("participants", [])
-    for p_data in participants_data:
-        participant = _resolve_party_from_payload(p_data, owner=token_uid)
-        if participant:
-            err = _apply_wellness(participant, p_data)
-            if err:
-                return jsonify({"error": err}), 400
-            contract.add_participant(participant)
-            continue
-
-    # Batch creation support: add terms
-    terms_err = _attach_terms(contract, data.get("terms", []))
-    if terms_err:
-        return jsonify({"error": terms_err}), 400
-
-    # Lenguaje civil enforceable (Ola 3A.6, R8)
-    desc_err = _validate_civil_text(civil_description)
-    if desc_err:
-        return jsonify({"error": f"civil_description: {desc_err}"}), 400
-    for term in contract._terms:
-        term_err = _validate_civil_text(term.description)
-        if term_err:
-            return jsonify({"error": f"término {term.id}: {term_err}"}), 400
-
-    # Obligaciones sin parte responsable (Ola 3A.6, R9): si el contrato pesa
-    # ≥ 10h, cada término con costo T > 0 debe tener parte obligada.
-    if contract.total_vhv.T >= ASSIGNED_REQUIRED_MIN_TOTAL:
-        for term in contract._terms:
-            if term.vhv_cost.T > 0 and not getattr(term, "assigned_participant", None):
-                return (
-                    jsonify(
-                        {
-                            "error": f"término {term.id} sin parte obligada (assigned_participant_id) "
-                            f"en contrato de ≥ {ASSIGNED_REQUIRED_MIN_TOTAL}h",
-                            "code": "UNASSIGNED_OBLIGATION",
-                        }
-                    ),
-                    400,
-                )
+    errores.extend(_armar_borrador(contract, data, token_uid))
 
     # T17: flag de asimetría (Ola 3A.4) + ventana de reflexión por defecto
     flag, report = _reciprocity_imbalance(contract)
@@ -1308,19 +1280,18 @@ def create_contract(current_user):
         caps_for(creator_level).get("oracle_required_for_creation")
         and not LiveOracle().is_available()
     ):
-        return (
-            jsonify(
-                {
-                    "error": "tu perfil de protección exige el oráculo en vivo para crear contratos",
-                    "code": "PROTECTION_ORACLE_REQUIRED",
-                    "protection_level": creator_level,
-                }
-            ),
-            503,
+        errores.append(
+            {
+                "path": "protection_level",
+                "message": (
+                    "tu perfil de protección exige el oráculo en vivo para crear contratos"
+                ),
+                "code": "PROTECTION_ORACLE_REQUIRED",
+            }
         )
 
     # Topes de exposición por humano obligado (contrato y semana)
-    assigned = {}
+    assigned: Dict[str, float] = {}
     for t in contract._terms:
         pid = getattr(t, "assigned_participant", None)
         if pid:
@@ -1328,7 +1299,13 @@ def create_contract(current_user):
     for pid, hours in assigned.items():
         err = exposure_check(pid, hours)
         if err:
-            return jsonify({"error": err, "code": "PROTECTION_CAP_EXCEEDED"}), 400
+            errores.append(
+                {
+                    "path": f"assigned_participant:{pid}",
+                    "message": err,
+                    "code": "PROTECTION_CAP_EXCEEDED",
+                }
+            )
 
     # Enfriamiento: piso del perfil más protegido entre los humanos
     human_uids = [
@@ -1350,19 +1327,26 @@ def create_contract(current_user):
         try:
             value = float(reflection)
         except (ValueError, TypeError):
-            return jsonify({"error": "invalid min_reflection_hours"}), 400
-        if value < reflection_floor:
-            return (
-                jsonify(
+            errores.append(
+                {
+                    "path": "min_reflection_hours",
+                    "message": "invalid min_reflection_hours",
+                }
+            )
+        else:
+            if value < reflection_floor:
+                errores.append(
                     {
-                        "error": f"tu perfil de protección exige al menos {reflection_floor:.0f}h "
-                        f"de reflexión (min_reflection_hours)",
+                        "path": "min_reflection_hours",
+                        "message": (
+                            f"tu perfil de protección exige al menos {reflection_floor:.0f}h "
+                            f"de reflexión (min_reflection_hours)"
+                        ),
                         "code": "PROTECTION_REFLECTION_FLOOR",
                     }
-                ),
-                400,
-            )
-        contract._min_reflection_hours = value
+                )
+            else:
+                contract._min_reflection_hours = value
 
     # Contratos interescala anidados (Fase 5): un contrato puede declararse
     # sub-contrato de un contrato madre existente.
@@ -1370,7 +1354,34 @@ def create_contract(current_user):
     if parent_id:
         err = _attach_parent(contract, parent_id)
         if err:
-            return err
+            errores.append({"path": "parent_contract_id", "message": err})
+
+    # Ensayo: se valida todo y se devuelve el borrador canónico sin escribir.
+    if es_ensayo:
+        return (
+            jsonify(
+                {
+                    "dry_run": True,
+                    "valid": not errores,
+                    "errors": errores,
+                    "draft": _borrador_canonico(contract),
+                }
+            ),
+            200,
+        )
+
+    if errores:
+        codigos = {e.get("code") for e in errores}
+        estado = 503 if "PROTECTION_ORACLE_REQUIRED" in codigos else 400
+        cuerpo: Dict[str, Any] = {
+            "error": f"{errores[0]['path']}: {errores[0]['message']}",
+            "errors": errores,
+        }
+        if errores[0].get("code"):
+            cuerpo["code"] = errores[0]["code"]
+        if estado == 503:
+            cuerpo["protection_level"] = creator_level
+        return jsonify(cuerpo), estado
 
     _audit(contract, "contract_created", token_uid, asymmetry=report)
     _save_contract(contract, actor_id=token_uid)
@@ -1389,6 +1400,129 @@ def create_contract(current_user):
         ),
         201,
     )
+
+
+def _es_ensayo(data: Dict[str, Any]) -> bool:
+    """True si el cliente pide validar sin crear (`dry_run` en cuerpo o query)."""
+    valor = data.get("dry_run", request.args.get("dry_run"))
+    if isinstance(valor, str):
+        return valor.strip().lower() in ("1", "true", "yes", "si", "sí")
+    return bool(valor)
+
+
+def _borrador_canonico(contract: MaxoContract) -> Dict[str, Any]:
+    """El borrador en el esquema canónico: lo mismo que se acepta y se devuelve.
+
+    Es la pieza que permite que oráculo, builder e importadores hablen un solo
+    idioma: el `201` de una creación y el `draft` de un ensayo se pueden volver
+    a enviar sin traducción.
+    """
+    return {
+        "contract_id": contract.contract_id,
+        "civil_description": contract.civil_summary,
+        "parent_contract_id": getattr(contract, "_parent_contract_id", None),
+        "signature_deadline": getattr(contract, "_signature_deadline", None),
+        "min_reflection_hours": getattr(contract, "_min_reflection_hours", None),
+        "participants": [p.id for p in contract.participants],
+        "terms": [
+            {
+                "term_id": t.id,
+                "civil_text": t.description,
+                "vhv": {
+                    "t": float(t.vhv_cost.T),
+                    "v": float(t.vhv_cost.V),
+                    "r": float(t.vhv_cost.R),
+                },
+                "assigned_participant": t.assigned_participant,
+                "penalty_gamma": float(getattr(t, "penalty_gamma", 0) or 0),
+            }
+            for t in contract._terms
+        ],
+        "total_vhv": {
+            "t": float(contract.total_vhv.T),
+            "v": float(contract.total_vhv.V),
+            "r": float(contract.total_vhv.R),
+        },
+    }
+
+
+def _armar_borrador(
+    contract: MaxoContract, data: Dict[str, Any], token_uid: Optional[int]
+) -> List[Dict[str, Any]]:
+    """Resuelve participantes y términos del payload sobre `contract`.
+
+    No lanza y no guarda: devuelve **todos** los errores con su ruta para que el
+    cliente corrija el formulario de una vez. Es la parte del backend que
+    administra la complejidad del borrador; la que antes escondía los problemas
+    en un `except Exception: pass`.
+    """
+    errores: List[Dict[str, Any]] = []
+
+    participantes = data.get("participants") or []
+    if not isinstance(participantes, list):
+        errores.append(
+            {"path": "participants", "message": "debe ser una lista de partes"}
+        )
+        participantes = []
+    for indice, p_data in enumerate(participantes):
+        if not isinstance(p_data, dict):
+            errores.append(
+                {
+                    "path": f"participants[{indice}]",
+                    "message": "debe ser un objeto con user_id, participant_id o party_id",
+                }
+            )
+            continue
+        participant = _resolve_party_from_payload(p_data, owner=token_uid)
+        if participant is None:
+            errores.append(
+                {
+                    "path": f"participants[{indice}]",
+                    "message": "no se pudo resolver la parte del contrato",
+                }
+            )
+            continue
+        err = _apply_wellness(participant, p_data)
+        if err:
+            errores.append({"path": f"participants[{indice}].wellness", "message": err})
+            continue
+        contract.add_participant(participant)
+
+    terminos = data.get("terms") or []
+    if not isinstance(terminos, list):
+        errores.append({"path": "terms", "message": "debe ser una lista de términos"})
+        terminos = []
+    errores.extend(_attach_terms(contract, terminos))
+
+    # Lenguaje civil enforceable (Ola 3A.6, R8)
+    desc_err = _validate_civil_text(contract.civil_summary)
+    if desc_err:
+        errores.append({"path": "civil_description", "message": desc_err})
+
+    for term in contract._terms:
+        term_err = _validate_civil_text(term.description)
+        if term_err:
+            errores.append(
+                {"path": f"terms[{term.id}].civil_text", "message": term_err}
+            )
+
+    # Obligaciones sin parte responsable (Ola 3A.6, R9): si el contrato pesa
+    # ≥ 10h, cada término con costo T > 0 debe tener parte obligada.
+    if contract.total_vhv.T >= ASSIGNED_REQUIRED_MIN_TOTAL:
+        for term in contract._terms:
+            if term.vhv_cost.T > 0 and not getattr(term, "assigned_participant", None):
+                errores.append(
+                    {
+                        "path": f"terms[{term.id}].assigned_participant_id",
+                        "message": (
+                            f"término {term.id} sin parte obligada "
+                            f"(assigned_participant_id) en contrato de "
+                            f"≥ {ASSIGNED_REQUIRED_MIN_TOTAL}h"
+                        ),
+                        "code": "UNASSIGNED_OBLIGATION",
+                    }
+                )
+    return errores
 
 
 def _vhv_from_payload(datos: Dict[str, Any]) -> VHV:
@@ -1414,21 +1548,26 @@ def _vhv_from_payload(datos: Dict[str, Any]) -> VHV:
 
 def _attach_terms(
     contract: MaxoContract, terms_data: List[Dict[str, Any]]
-) -> Optional[str]:
+) -> List[Dict[str, Any]]:
     """Añade los términos del payload a un contrato (creación batch).
 
     Acepta el borrador del oráculo tal cual —``assigned_participant`` y
     ``vhv`` con ``h`` o ``r``—, genera el id del término cuando no viene, y
-    **no descarta nada en silencio**: un término ilegible vuelve como error con
-    su posición. Antes, un término mal formado se saltaba con un
+    **no descarta nada en silencio**: cada término ilegible vuelve como error
+    con su ruta. Antes, un término mal formado se saltaba con un
     ``except Exception: pass``, el contrato se creaba sin él y el cliente
     recibía 201: un contrato al que le falta una obligación sin que nadie lo
     sepa es peor que uno rechazado.
     """
-    errores: List[str] = []
+    errores: List[Dict[str, Any]] = []
     for posicion, t_data in enumerate(terms_data or [], start=1):
         if not isinstance(t_data, dict):
-            errores.append(f"término {posicion}: no es un objeto JSON")
+            errores.append(
+                {
+                    "path": f"terms[{posicion}]",
+                    "message": "no es un objeto JSON",
+                }
+            )
             continue
         t_id = (
             str(t_data.get("term_id") or t_data.get("id") or "").strip()
@@ -1438,18 +1577,28 @@ def _attach_terms(
             t_data.get("civil_text") or t_data.get("description") or ""
         ).strip()
         if not t_civil:
-            errores.append(f"término {t_id}: falta civil_text")
+            errores.append(
+                {"path": f"terms[{t_id}].civil_text", "message": "falta civil_text"}
+            )
             continue
         penalty = _parse_penalty(t_data.get("penalty_gamma"))
         if penalty is None:
             errores.append(
-                f"término {t_id}: penalty_gamma debe estar en [0, {PENALTY_GAMMA_MAX}]"
+                {
+                    "path": f"terms[{t_id}].penalty_gamma",
+                    "message": f"debe estar en [0, {PENALTY_GAMMA_MAX}]",
+                }
             )
             continue
         try:
             vhv = _vhv_from_payload(t_data.get("vhv") or {})
         except (InvalidOperation, ValueError, TypeError) as exc:
-            errores.append(f"término {t_id}: vhv inválido ({exc})")
+            errores.append(
+                {
+                    "path": f"terms[{t_id}].vhv",
+                    "message": f"inválido ({exc})",
+                }
+            )
             continue
         term = ContractTerm(id=t_id, description=t_civil, vhv_cost=vhv)
         term.assigned_participant = (
@@ -1461,29 +1610,26 @@ def _attach_terms(
         try:
             contract.add_term(term)
         except (ValueError, TypeError) as exc:
-            errores.append(f"término {t_id}: {exc}")
-    return "; ".join(errores) if errores else None
+            errores.append({"path": f"terms[{t_id}]", "message": str(exc)})
+    return errores
 
 
-def _attach_parent(contract: MaxoContract, parent_id: str):
+def _attach_parent(contract: MaxoContract, parent_id: str) -> Optional[str]:
     """
     Vincula un contrato a su contrato madre (Fase 5 / Ext. 4).
-    Devuelve un jsonify de error (para retornar) o None si todo va bien.
+    Devuelve el mensaje de error, o None si todo va bien.
     """
     db = get_db()
     parent = db.execute(
         "SELECT contract_id FROM maxo_contracts WHERE contract_id = ?", (parent_id,)
     ).fetchone()
     if parent is None:
-        return jsonify({"error": f"parent contract {parent_id} not found"}), 400
+        return f"parent contract {parent_id} not found"
     # Protección de ciclos: el padre no puede ser descendiente del nuevo.
     node = parent_id
     while node:
         if node == contract.contract_id:
-            return (
-                jsonify({"error": "parent_contract_id crearía un ciclo de contratos"}),
-                400,
-            )
+            return "parent_contract_id crearía un ciclo de contratos"
         node = db.execute(
             "SELECT parent_contract_id FROM maxo_contracts WHERE contract_id = ?",
             (node,),
@@ -1554,8 +1700,10 @@ def create_subcontract(current_user, contract_id: str):
 
     token_uid = _token_uid(current_user)
     data = request.get_json() or {}
-    child_id = data.get("contract_id")
+    child_id = str(data.get("contract_id") or "").strip()
     if not child_id:
+        # El sub-contrato conserva su contrato de siempre (400 sin id): cambiar
+        # la firma de esta ruta no es parte del arreglo de fricción de M1/M2.
         return jsonify({"error": "contract_id is required"}), 400
 
     contract = MaxoContract(
@@ -1564,35 +1712,17 @@ def create_subcontract(current_user, contract_id: str):
         civil_summary=data.get("civil_description", ""),
     )
     contract._creator_user_id = token_uid
-    for p_data in data.get("participants", []):
-        participant = _resolve_party_from_payload(p_data, owner=token_uid)
-        if participant:
-            err = _apply_wellness(participant, p_data)
-            if err:
-                return jsonify({"error": err}), 400
-            contract.add_participant(participant)
-    terms_err = _attach_terms(contract, data.get("terms", []))
-    if terms_err:
-        return jsonify({"error": terms_err}), 400
-    desc_err = _validate_civil_text(contract.civil_summary)
-    if desc_err:
-        return jsonify({"error": f"civil_description: {desc_err}"}), 400
-    for term in contract._terms:
-        term_err = _validate_civil_text(term.description)
-        if term_err:
-            return jsonify({"error": f"término {term.id}: {term_err}"}), 400
-    if contract.total_vhv.T >= ASSIGNED_REQUIRED_MIN_TOTAL:
-        for term in contract._terms:
-            if term.vhv_cost.T > 0 and not getattr(term, "assigned_participant", None):
-                return (
-                    jsonify(
-                        {
-                            "error": f"término {term.id} sin parte obligada",
-                            "code": "UNASSIGNED_OBLIGATION",
-                        }
-                    ),
-                    400,
-                )
+    # Misma validación que la creación principal: participantes, términos,
+    # lenguaje civil y obligaciones, con todos los errores juntos y su ruta.
+    errores = _armar_borrador(contract, data, token_uid)
+    if errores:
+        cuerpo = {
+            "error": f"{errores[0]['path']}: {errores[0]['message']}",
+            "errors": errores,
+        }
+        if errores[0].get("code"):
+            cuerpo["code"] = errores[0]["code"]
+        return jsonify(cuerpo), 400
     flag, report = _reciprocity_imbalance(contract)
     contract._asymmetry_flag = flag
     contract._asymmetry_report = report
@@ -1625,7 +1755,7 @@ def create_subcontract(current_user, contract_id: str):
     contract._min_reflection_hours = 24 if flag else 0
     err = _attach_parent(contract, contract_id)
     if err:
-        return err
+        return jsonify({"error": err}), 400
     _audit(
         contract, "contract_created", token_uid, parent=contract_id, asymmetry=report
     )

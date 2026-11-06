@@ -127,3 +127,82 @@ def test_penalty_fuera_de_rango_es_error_claro(auth_client):
     res = _crear(auth_client, payload)
     assert res.status_code == 400
     assert "penalty_gamma" in res.get_json()["error"]
+
+
+# ── M2: ensayo y errores acumulados ──────────────────────────────────────
+
+
+def test_dry_run_devuelve_borrador_y_no_crea_nada(auth_client):
+    """El ensayo valida y devuelve el borrador canónico sin escribir."""
+    payload = dict(BORRADOR_ORACULO, dry_run=True)
+    res = _crear(auth_client, payload)
+    assert res.status_code == 200, res.get_json()
+    cuerpo = res.get_json()
+    assert cuerpo["dry_run"] is True
+    assert cuerpo["valid"] is True
+    assert cuerpo["errors"] == []
+
+    borrador = cuerpo["draft"]
+    assert borrador["contract_id"].startswith("maxo-ctr-")
+    assert borrador["terms"][0]["term_id"] == "t1"
+
+    # Nada se guardó: el id del ensayo no existe.
+    assert auth_client.get(f"/contracts/{borrador['contract_id']}").status_code == 404
+
+
+def test_dry_run_acumula_todos_los_errores(auth_client):
+    """Tres términos malos devuelven tres errores con su ruta, en un viaje."""
+    payload = {
+        "dry_run": True,
+        "civil_description": "Prestamo con tres terminos malos",
+        "terms": [
+            {"vhv": {"t": 1.0}},
+            {"civil_text": "Segundo", "vhv": {"t": "no-es-numero"}},
+            {"civil_text": "Tercero", "vhv": {"t": 1.0}, "penalty_gamma": 9},
+        ],
+    }
+    res = _crear(auth_client, payload)
+    assert res.status_code == 200
+    cuerpo = res.get_json()
+    assert cuerpo["valid"] is False
+    rutas = [error["path"] for error in cuerpo["errors"]]
+    assert rutas == [
+        "terms[t1].civil_text",
+        "terms[t2].vhv",
+        "terms[t3].penalty_gamma",
+    ]
+
+
+def test_la_creacion_tambien_devuelve_todos_los_errores(auth_client):
+    """Sin ensayo, el 400 trae la lista completa y no solo el primer fallo."""
+    payload = {
+        "civil_description": "Prestamo con dos terminos malos",
+        "terms": [
+            {"civil_text": "Primero", "vhv": {"t": "x"}},
+            {"vhv": {"t": 1.0}},
+        ],
+    }
+    res = _crear(auth_client, payload)
+    assert res.status_code == 400
+    cuerpo = res.get_json()
+    assert len(cuerpo["errors"]) == 2
+    assert cuerpo["error"].startswith("terms[t1].vhv:")
+
+
+def test_dry_run_validado_por_query_string(auth_client):
+    """`?dry_run=1` equivale a `dry_run` en el cuerpo."""
+    payload = {"civil_description": "Prestamo de dos horas"}
+    res = auth_client.post("/contracts/?dry_run=1", json=payload)
+    assert res.status_code == 200
+    assert res.get_json()["dry_run"] is True
+
+
+def test_participantes_mal_formados_no_rompen_la_api(auth_client):
+    """Un participante que no es objeto da 400 con su ruta, no un 500."""
+    payload = {
+        "civil_description": "Prestamo con participante mal formado",
+        "participants": ["user-1"],
+    }
+    res = _crear(auth_client, payload)
+    assert res.status_code == 400
+    assert res.get_json()["errors"][0]["path"] == "participants[0]"

@@ -1309,6 +1309,34 @@ Content-Type: application/json
 - `terms` (array, opcional): cada término acepta `term_id` (opcional; si falta se genera `t1`, `t2`…), `civil_text` (obligatorio), `vhv`, `assigned_participant_id` (o `assigned_participant`) y `penalty_gamma` en [0, 0.5].
 - `participants` (array, opcional): `{"user_id": 5}`, `{"participant_id": "synthetic-qwen-1", "realm": "synthetic"}` o `{"party_id": "coop-7", "party_type": "cooperative"}`.
 - `vhv` acepta `t`, `v` y `r`; `h` se admite como alias de `r` para el borrador del oráculo.
+- `dry_run` (bool, opcional, o `?dry_run=1`): valida y devuelve el borrador canónico **sin escribir nada**.
+
+**Errores acumulados.** Un 400 trae `errors` con **todos** los problemas y su ruta, no solo el primero:
+
+```json
+{
+  "error": "terms[t1].vhv: inválido (no es un número)",
+  "errors": [
+    {"path": "terms[t1].vhv", "message": "inválido (...)"},
+    {"path": "terms[t3].penalty_gamma", "message": "debe estar en [0, 0.5]"}
+  ]
+}
+```
+
+**Ensayo (`dry_run`).** Responde 200 siempre, con `valid` y `draft`, y no persiste nada. Es el mismo validador que la creación, así que un borrador válido en ensayo se crea sin sorpresas:
+
+```json
+{
+  "dry_run": true,
+  "valid": true,
+  "errors": [],
+  "draft": {
+    "contract_id": "maxo-ctr-1a2b3c4d",
+    "civil_description": "Préstamo de dos horas de trabajo por un objeto",
+    "terms": [{"term_id": "t1", "civil_text": "...", "vhv": {"t": 2.0, "v": 0.0, "r": 0.0}}]
+  }
+}
+```
 
 **Respuesta Exitosa (201):**
 ```json

@@ -123,6 +123,25 @@ components:
         error:
           type: string
           description: Descripción del error
+        code:
+          type: string
+          description: Código estable cuando aplica (CONTRACT_CONFLICT, UNASSIGNED_OBLIGATION…)
+        errors:
+          type: array
+          description: Todos los problemas del borrador, con su ruta
+          items:
+            $ref: '#/components/schemas/FieldError'
+
+    FieldError:
+      type: object
+      properties:
+        path:
+          type: string
+          example: terms[t1].vhv
+        message:
+          type: string
+        code:
+          type: string
     
     ValidationError:
       type: object
@@ -417,6 +436,11 @@ paths:
                   type: number
                 parent_contract_id:
                   type: string
+                dry_run:
+                  type: boolean
+                  description: >
+                    Valida y devuelve el borrador canónico sin escribir nada.
+                    También se acepta como `?dry_run=1`.
                 participants:
                   type: array
                   items:
@@ -449,6 +473,23 @@ paths:
                         maximum: 0.5
                     required: [civil_text]
       responses:
+        '200':
+          description: Ensayo (`dry_run`) — valida y devuelve el borrador sin escribir
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dry_run:
+                    type: boolean
+                  valid:
+                    type: boolean
+                  errors:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FieldError'
+                  draft:
+                    $ref: '#/components/schemas/MaxoContract'
         '201':
           description: Contrato creado
           content:
