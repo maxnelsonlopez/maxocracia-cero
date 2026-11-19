@@ -83,7 +83,7 @@ Nuestra defensa es la **descentralización radical**. No hay cabeza única que c
 
 ## 2.7 Síntesis: La Apuesta por la Posibilidad
 
-La Maxocracia no ofrece certezas. Ofrece una **posibilidad abierta** de construir una civilización que no se suicide.
+La Maxocracia no ofrece certezas. Ofrece una **posibilidad abierta**: construir una civilización que se vuelva consciente de sus procesos, de sus necesidades y de sus recursos; que contemple al planeta y su vida, a los humanos y sus creaciones; y que entienda que es parte —no dueña— de procesos superiores al individuo.
 
 El sistema actual tiene una probabilidad cercana al 100% de colapso ecológico o social en este siglo. Ante esa certeza de desastre, apostar por un experimento imperfecto, difícil y arriesgado como este no es locura. Es la única opción racional.
 

@@ -81,9 +81,9 @@ Our strategy is not to convince millionaires, but to connect the middle class, y
 It is the most serious question. If we challenge interests of trillions of dollars, they will attack us (legally, broadly, or physically).
 Our defense is **radical decentralization**. There is no single head to cut off. If they attack the founder, the code lives on. If they ban the currency in one country, it circulates in another. It is a race: we must become "uncensorable" before we become "dangerous."
 
-## 2.7 Synthesis: The Bet on Probability
+## 2.7 Synthesis: The Bet on Possibility
 
-Maxocracy does not offer certainties. It offers a **non-zero probability** of building a civilization that does not commit suicide.
+Maxocracy does not offer certainties. It offers an **open possibility**: to build a civilization that becomes conscious of its processes, its needs and its resources; that regards the planet and its life, humans and their creations; and that understands it is part —not owner— of processes larger than the individual.
 
 The current system has a probability close to 100% of ecological or social collapse in this century. Faced with that certainty of disaster, betting on an imperfect, difficult, and risky experiment like this is not madness. It is the only rational option.
 
