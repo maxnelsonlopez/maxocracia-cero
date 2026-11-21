@@ -3,6 +3,7 @@
 
 import json
 import os
+import re
 import time
 from pathlib import Path
 
@@ -64,7 +65,11 @@ def fake_engine(monkeypatch):
         def _fake_call(
             engine_cfg, system, user, want_json=True, max_tokens=2000, **kwargs
         ):
-            role = next((r for r in ORACLE_ROLES if r in system), "Economic")
+            # El rol se lee de la primera línea ("Eres el oráculo sintético X"):
+            # buscarlo con `in system` daba falsos positivos cuando la agenda
+            # contenía el nombre de un rol (p. ej. una memoria sembrada).
+            encontrado = re.search(r"oráculo sintético (\w+)", system)
+            role = encontrado.group(1) if encontrado else "Economic"
             if "CANON (léelo" in user:
                 return (
                     json.dumps(
@@ -225,6 +230,87 @@ def test_ciclo_completo_ejecutable(repo, tmp_path, fake_engine, monkeypatch):
     }
 
 
+def test_portero_descarta_una_propuesta_ya_ratificada(repo, tmp_path, fake_engine):
+    """Una idea ratificada no vuelve a la lista de elegidas (21-11-2026)."""
+    fake_engine()
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    registrar_aprendizaje(
+        str(ws),
+        {
+            "cycle_id": "ciclo-20260101-000000-aaaaaa",
+            "candidate_id": "Tarea del Economic",
+            "hypothesis": "Tarea del Economic",
+            "decision": "ratify",
+            "outcome": "hecha",
+        },
+    )
+    manifest = run_cycle(repo, workspace=str(ws), env=_make_env(), max_oracles=3)
+
+    assert manifest["portero"]["descartadas"] == 1
+    assert manifest["portero"]["detalle"][0]["title"] == "Tarea del Economic"
+    assert manifest["portero"]["sin_novedad"] is False
+
+    agenda = Path(manifest["artefactos"]["agenda"]).read_text(encoding="utf-8")
+    elegidas = agenda.split("## Elegidas", 1)[1].split("## Portero", 1)[0]
+    assert "Tarea del Economic" not in elegidas
+    assert "## Portero (memoria causal)" in agenda
+    assert any(e["evento"] == "portero" for e in _bitacora_lines(manifest))
+
+
+def test_portero_sin_novedad_deja_el_ciclo_en_cola(repo, tmp_path, fake_engine):
+    """Si todo lo elegido ya estaba ratificado, no hay nada que decidir."""
+    fake_engine()
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    for role in ("Economic", "Social", "Environmental"):
+        registrar_aprendizaje(
+            str(ws),
+            {
+                "cycle_id": f"ciclo-20260101-000000-{role.lower()}",
+                "candidate_id": f"Tarea del {role}",
+                "hypothesis": f"Tarea del {role}",
+                "decision": "ratify",
+                "outcome": "hecha",
+            },
+        )
+    manifest = run_cycle(repo, workspace=str(ws), env=_make_env(), max_oracles=3)
+
+    assert manifest["ejecutable"] is False
+    assert manifest["portero"]["sin_novedad"] is True
+    assert manifest["portero"]["descartadas"] == 3
+    resumen = Path(manifest["artefactos"]["resumen"]).read_text(encoding="utf-8")
+    assert "sin novedad" in resumen
+    assert "Cierres F5 pendientes" not in resumen
+
+
+def test_portero_filtra_antes_del_corte_a_tres(repo, tmp_path, fake_engine):
+    """Una idea nueva detrás de tres duplicadas sube al puesto, no se pierde."""
+    fake_engine()
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    for role in ("Economic", "Social", "Environmental"):
+        registrar_aprendizaje(
+            str(ws),
+            {
+                "cycle_id": f"ciclo-20260101-000000-{role.lower()}",
+                "candidate_id": f"Tarea del {role}",
+                "hypothesis": f"Tarea del {role}",
+                "decision": "ratify",
+                "outcome": "hecha",
+            },
+        )
+    manifest = run_cycle(repo, workspace=str(ws), env=_make_env(), max_oracles=5)
+
+    assert manifest["portero"]["descartadas"] == 3
+    assert manifest["portero"]["sin_novedad"] is False
+    assert manifest["ejecutable"] is True
+    agenda = Path(manifest["artefactos"]["agenda"]).read_text(encoding="utf-8")
+    elegidas = agenda.split("## Elegidas", 1)[1].split("## Portero", 1)[0]
+    assert "Tarea del Futurist" in elegidas
+    assert "Tarea del Dissident" in elegidas
+
+
 def _bitacora_lines(manifest):
     with open(manifest["artefactos"]["bitacora"], encoding="utf-8") as fh:
         return [json.loads(line) for line in fh if line.strip()]
@@ -313,7 +399,9 @@ def test_presupuesto_free_del_ciclo():
 def test_f1_registra_manifiesto_del_corpus(repo, tmp_path, fake_engine):
     """F1 deja constancia de qué bebió cada oráculo: perfil y degradación."""
     fake_engine()
-    manifest = run_cycle(repo, workspace=str(tmp_path / "ws"), env=_make_env(), max_oracles=3)
+    manifest = run_cycle(
+        repo, workspace=str(tmp_path / "ws"), env=_make_env(), max_oracles=3
+    )
     eventos = _bitacora_lines(manifest)
     corpus = [e for e in eventos if e["evento"] == "corpus"]
     assert corpus, "F1 debe registrar el evento corpus"
@@ -328,15 +416,21 @@ def test_f1_registra_manifiesto_del_corpus(repo, tmp_path, fake_engine):
 def _storm_engine(monkeypatch, storm_role="Social", storm_fase="voto"):
     """Como fake_engine, pero un rol devuelve prosa (no JSON) en la fase dada."""
 
-    def _fake_call(
-        engine_cfg, system, user, want_json=True, max_tokens=2000, **kwargs
-    ):
+    def _fake_call(engine_cfg, system, user, want_json=True, max_tokens=2000, **kwargs):
         role = next((r for r in ORACLE_ROLES if r in system), "Economic")
         es_firma = "CANON (l" in user
         if storm_fase == "firma" and es_firma and role == storm_role:
-            return ("Discrepo en prosa, sin JSON: el canon es vasto.", engine_cfg, False)
+            return (
+                "Discrepo en prosa, sin JSON: el canon es vasto.",
+                engine_cfg,
+                False,
+            )
         if storm_fase == "voto" and not es_firma and role == storm_role:
-            return ("Propongo en prosa, sin JSON: la tormenta me alcanza.", engine_cfg, False)
+            return (
+                "Propongo en prosa, sin JSON: la tormenta me alcanza.",
+                engine_cfg,
+                False,
+            )
         if es_firma:
             return (
                 json.dumps(
@@ -463,9 +557,7 @@ def test_directivas_del_custodio_se_consumen_al_ciclo_completo(
     assert any(e["evento"] == "directivas_consumidas" for e in eventos)
 
 
-def test_directivas_persisten_si_el_ciclo_no_cierra_limpio(
-    repo, tmp_path, fake_engine
-):
+def test_directivas_persisten_si_el_ciclo_no_cierra_limpio(repo, tmp_path, fake_engine):
     """Pausa del custodio = sin consumo: la directiva espera al próximo ciclo."""
     fake_engine()
     ws = str(tmp_path / "ws")

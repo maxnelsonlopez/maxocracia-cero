@@ -87,10 +87,10 @@ npx tsc --noEmit
    compuestos en `escuela_bolsillo/`; revisión de salud/seguridad hecha. Siguen la
    validación por especialistas, el cuaderno 1 (20–30 lecciones), los niveles 2–3, la
    prueba con niños y la versión B/N. Currículo: `docs/theory/ESCUELA_EN_EL_BOLSILLO.md`.
-2. **El Concilio que lee el mundo** (`concilio_que_lee_el_mundo.md`): cerrados ojos y
-   cierre no opcional; faltan (c) la ronda de interpretación convocada por el ciclo
-   (el comando existe: `concilio.py interpretar`), (d) el portero que clasifica
-   propuestas y (e) F3, la mano (rama + tests + diff + decisión). Los pesos, después.
+2. **El Concilio que lee el mundo** (`concilio_que_lee_el_mundo.md`): cerrados ojos,
+   cierre no opcional y **portero** (21-11: `concilio/portero.py`, clasifica contra la
+   memoria); faltan (c) la ronda de interpretación convocada por el ciclo y (e) F3, la
+   mano (rama + tests + diff + decisión). Los pesos, después.
 3. **Continuidad medida**: `custodia/continuidad.py` produce la evidencia (IFC,
    `aplicable=False` sin historia) y `scripts/continuidad.py` la corre sobre un rastro.
    Siguiente: que el flujo de contratos la consuma al validar una parte sintética, con

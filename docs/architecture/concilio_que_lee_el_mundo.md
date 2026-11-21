@@ -126,7 +126,9 @@ ni cierre no se perfecciona: se autoengaña más rápido.
 3. **Ronda de interpretación dentro del ciclo** — el comando ya existe
    (`scripts/concilio.py interpretar`); falta que el ciclo la convoque cada
    cierto número de ciclos. *(media obra)*
-4. **El portero** — clasificar propuestas en cuatro caminos. *(pendiente)*
+4. **El portero** — clasificar propuestas en cuatro caminos. *Hecho el
+   21-11-2026* (`concilio/portero.py`): clasifica contra la memoria antes del
+   corte a tres; v1 corre tras F2, y el filtro previo a F1 es el siguiente paso.
 5. **La mano (F3)** — propuesta ratificada → rama → pruebas → revisión del diff
    → decisión. El ejecutor ya existe con el guardián de git; falta el bucle.
 6. **Los pesos** — solo después de 1 a 5.
@@ -152,6 +154,7 @@ el que falta.
 |---|---|---|
 | Cierre no opcional | A los 7 días sin F5 registra «no sabemos» con evidencia y destila la memoria | `memoria.cerrar_vencidos`, F0 de `cycle.py` |
 | Dedupe | Una idea ocupa un puesto, aunque dos oráculos la escriban distinto | `propuestas.deduplicar` |
+| Portero | Una idea ya ratificada o revocada no vuelve a ocupar un puesto; si todo lo elegido es duplicado, el ciclo queda en cola sin pedir F5 | `portero.filtrar`, F2 de `cycle.py` |
 | Regla del correo | Avisa a los 3 días, cierra a los 7; cinco motivos, ninguno inventado. El arranque lo dispara al cerrar un ciclo | `importancia.evaluar`, `notificar --si-importante`, `autostart_concilio.py` |
 
 **La regla del correo, en concreto.** Interrumpe cuando: (1) hay una decisión

@@ -25,7 +25,13 @@ from ..oracles import engines
 from .bitacora import Bitacora
 from .canon import ensamblar_capas, read_agenda
 from .control import ACTIVE, Control
-from .memoria import CIERRE_DIAS_DEFAULT, cerrar_vencidos, cierres_pendientes
+from .memoria import (
+    CIERRE_DIAS_DEFAULT,
+    cerrar_vencidos,
+    cierres_pendientes,
+    leer_aprendizajes,
+)
+from .portero import filtrar as filtrar_portero
 from .propuestas import deduplicar
 
 # Presupuesto de una llamada del Concilio. Con OpenRouter :free como principal
@@ -731,7 +737,35 @@ def run_cycle(
         # Una idea, un puesto: el dedupe por título exacto dejaba pasar
         # casi-iguales y dos de tres elegidas eran la misma propuesta
         # (20-10 y 23-10). `deduplicar` compara forma normalizada.
-        selected = deduplicar(ordenado)[:3] if ejecutable else []
+        deduplicado = deduplicar(ordenado)
+
+        # Portero (21-11-2026, mandato de autonomía): una idea ya ratificada o
+        # revocada no vuelve a ocupar un puesto de decisión. El dedupe mira
+        # dentro del ciclo; el portero mira la memoria completa. Filtra antes
+        # del corte a tres: si las tres primeras ya estaban ratificadas, una
+        # idea nueva del puesto 4 no se pierde. No borra: las descartadas
+        # quedan en el acta con su motivo (T15).
+        memoria = leer_aprendizajes(str(workspace_path), n=10_000)
+        descartes_portero: List[Dict[str, Any]] = []
+        if ejecutable:
+            conservadas, descartes_portero = filtrar_portero(deduplicado, memoria)
+            selected = conservadas[:3]
+        else:
+            selected = []
+        sin_novedad = bool(ejecutable and not selected and descartes_portero)
+        if sin_novedad:
+            ejecutable = False
+        rutas_portero = [s["portero"]["ruta"] for s in selected]
+        if descartes_portero or "instrucciones" in rutas_portero:
+            bitacora.log(
+                {
+                    "fase": "F2",
+                    "evento": "portero",
+                    "descartadas": len(descartes_portero),
+                    "conservadas": len(selected),
+                    "sin_novedad": sin_novedad,
+                }
+            )
 
         # Artefactos
         firmas_path = cycle_dir / "firmas.json"
@@ -746,6 +780,7 @@ def run_cycle(
             f"- Quórum: {len(votos)} oráculos (mínimo {REQUIRED_QUORUM}) · Consenso: {consensus:.0%} "
             f"(mínimo {CONSENSUS_MIN:.0%})",
             f"- Estado: **{'EJECUTABLE' if ejecutable else 'EN COLA'}**"
+            + (" (portero: sin novedad)" if sin_novedad else "")
             + (" (dry-run, sin llamadas)" if dry_run else ""),
             "",
         ]
@@ -785,13 +820,24 @@ def run_cycle(
                     f"{i}. {s['title']} — {s['vote']} ({s['confidence']:.0%}) "
                     f"[{s['engine']}/{s['model']}]"
                 )
+            for s in selected:
+                if s.get("portero", {}).get("ruta") == "instrucciones":
+                    lines.append(
+                        f"> **{s['title']}** toca las reglas del Concilio: "
+                        "requiere ratificación humana (mandato, regla 2.6)."
+                    )
             lines.append(
                 "\n> La ejecución (F3) exige mandato de sesión de custodia, trabajo "
                 "en scratch/, suite en verde y revisión cruzada antes de F5."
             )
         else:
             lines.append("\n## Resultado")
-            if not quorum_ok:
+            if sin_novedad:
+                lines.append(
+                    "El portero descartó las elegidas: ya estaban ratificadas o "
+                    "revocadas. No hay nada nuevo que decidir."
+                )
+            elif not quorum_ok:
                 lines.append(
                     "Quórum insuficiente (mínimo 3 oráculos): la agenda queda en cola "
                     "— ningún desempate automático (canon: el desacuerdo es calidad)."
@@ -800,6 +846,14 @@ def run_cycle(
                 lines.append(
                     "Sin consenso ≥75%: la agenda queda en cola. El Disidente tiene "
                     "registrado su análisis en firmas.json."
+                )
+        if descartes_portero:
+            lines.append("\n## Portero (memoria causal)")
+            for d in descartes_portero:
+                p = d["portero"]
+                lines.append(
+                    f"- **{d['title']}** — descartada: {p['motivo']} "
+                    f"(confianza {p['confianza']:.0%})"
                 )
         with open(agenda_path, "w", encoding="utf-8") as fh:
             fh.write("\n".join(lines) + "\n")
@@ -814,9 +868,16 @@ def run_cycle(
             f"- Motores: {', '.join(m.name + '/' + m.model for m in motores)}",
             f"- Directivas del custodio: {len(directivas)}",
             f"- Quórum: {len(votos)} oráculos · Consenso: {consensus:.0%} · "
-            f"Estado: {'EJECUTABLE' if ejecutable else 'EN COLA'}",
+            f"Estado: {'EJECUTABLE' if ejecutable else 'EN COLA'}"
+            + (" (portero: sin novedad)" if sin_novedad else ""),
             "",
         ]
+        if descartes_portero:
+            resumen_lines.append(
+                f"**Portero**: {len(descartes_portero)} elegida(s) descartada(s) "
+                "por ya ratificadas/revocadas (ver agenda)."
+            )
+            resumen_lines.append("")
         if abstenciones:
             resumen_lines.append(
                 f"**Tormenta**: {len(abstenciones)} abstención(es) registradas "
@@ -884,6 +945,18 @@ def run_cycle(
             "cierres_f5_pendientes": len(pendientes),
             "cierres_automaticos": [c["cycle_id"] for c in cerrados],
             "abstenciones": abstenciones,
+            "portero": {
+                "descartadas": len(descartes_portero),
+                "sin_novedad": sin_novedad,
+                "detalle": [
+                    {
+                        "title": d["title"],
+                        "motivo": d["portero"]["motivo"],
+                        "referencia": d["portero"].get("referencia"),
+                    }
+                    for d in descartes_portero
+                ],
+            },
             "artefactos": {
                 "firmas": str(firmas_path),
                 "agenda": str(agenda_path),
