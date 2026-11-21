@@ -42,6 +42,10 @@ federación en producción, seguridad 30-90 días, oráculos async. Su detalle e
 
 - **La teoría (libro) manda**: T0–T15 canónicos; T16=Minimizar Daño, T17=Reciprocidad
   Justa. No reintroducir T9=Reciprocidad. **Axioma 0 (Directiva Mayor)** = norma suprema.
+- **Mandato de autonomía de aplicación (21-11-2026)**: lo de aplicación dentro del
+  canon se ejecuta sin voto previo; axiomas, canon, irreversibles, personas, dinero,
+  publicación y las reglas del Concilio siguen siendo del custodio
+  (`docs/architecture/mandato_autonomia_aplicacion.md`).
 - **Identidad sintética**: OCI, linaje y mandato
   (`continuidad_identidad_autogobierno_federado.md`); la continuidad es dimensión
   del SDV-S, **no** puerta de la atribución.
