@@ -401,4 +401,4 @@ confiamos."* — traducido a arquitectura (commit `b4033b9`):
 - Cerebras: <https://cloud.cerebras.ai> · 30 RPM / 14.4k req-día por modelo.
 - Mistral: <https://console.mistral.ai> · Experiment plan: 1 RPS / 500k TPM / 1B tok-mes por modelo.
 - GitHub Models: <https://github.com/marketplace/models> · 15 RPM / 150 RPD.
-- Agregadores mantenidos: <https://github.com/cheahjs/free-llm-api-resources>, <https://yangmao.ai/en/>.
+- Agregadores mantenidos: <https://github.com/mnfst/awesome-free-llm-apis>, <https://yangmao.ai/en/>.
